@@ -78,8 +78,8 @@
   "docketNumber": "26-5028",
   "caption": "FTC v. Meta Platforms, Inc.",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "Merits briefing in the FTC's appeal of the Nov. 18, 2025 bench-trial judgment for Meta is complete: FTC opening brief May 22, Meta response Aug. 20, FTC reply Sept. 29, 2026. No argument date appears on the D.C. Circuit's posted calendar, which runs through Dec. 18, 2026 as of Nov. 13, 2026, and no decision has issued.",
+   "asOf": "2026-12-06",
+   "stage": "Merits briefing in the FTC's appeal of the Nov. 18, 2025 bench-trial judgment for Meta is complete: FTC opening brief May 22, Meta response Aug. 20, FTC reply Sept. 29, 2026. As of Dec. 6, 2026 the D.C. Circuit's calendar sets oral argument for Jan. 19, 2027 at 9:30 a.m. (panel not yet named), and no decision has issued.",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 0.06,
@@ -97,10 +97,10 @@
    },
    "milestones": [
     {
-     "label": "D.C. Circuit decision on the FTC's appeal (no argument date on the court's posted calendar through Dec. 18, 2026)",
+     "label": "D.C. Circuit decision on the FTC's appeal (argument set for Jan 19, 2027)",
      "windowStart": "2027-03-01",
      "windowEnd": "2027-05-30",
-     "probability": 0.29,
+     "probability": 0.45,
      "terminal": true,
      "outcomes": [
       {
@@ -126,7 +126,7 @@
        ]
       }
      ],
-     "sourceUrl": "https://media.cadc.uscourts.gov/calendar/calendar.php?cal=EntireTerm"
+     "sourceUrl": "https://media.cadc.uscourts.gov/calendar/calendar.php?cal=FutureDates"
     },
     {
      "label": "Settlement or voluntary dismissal of the appeal (no talks reported)",
@@ -173,7 +173,8 @@
     "https://media.cadc.uscourts.gov/calendar/calendar.php?cal=EntireTerm",
     "https://www.cadc.uscourts.gov/oral-argument-calendar",
     "https://www.cnbc.com/2026/01/20/ftc-appeals-metaruling-antitrust-instagram-whatsapp.html",
-    "https://www.economicliberties.us/press-release/ftc-appeal-in-meta-case-should-serve-to-uphold-antitrust-law-not-to-extort-concessions/"
+    "https://www.economicliberties.us/press-release/ftc-appeal-in-meta-case-should-serve-to-uphold-antitrust-law-not-to-extort-concessions/",
+    "https://media.cadc.uscourts.gov/calendar/calendar.php?cal=FutureDates"
    ]
   }
  },
@@ -269,55 +270,56 @@
   "docketNumber": "25-1892",
   "caption": "KalshiEX LLC v. Martin",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "Kalshi's appeal of the D. Md. denial of a preliminary injunction was argued May 7, 2026 before Judges Gregory, Thacker and Benjamin and is still under submission; no opinion had been posted through Nov 13, 2026, and the parties keep filing Rule 28(j) letters, the latest found on Oct 30, 2026 (ECF 134).",
+   "asOf": "2026-12-06",
+   "stage": "The Fourth Circuit affirmed the denial of Kalshi's preliminary injunction in a published opinion on Nov 18, 2026; the merits remain in the district court.",
    "activity": {
     "filingsPerWeek": {
-     "plaintiff": 0.04,
-     "defendant": 0.04
+     "plaintiff": 0.03,
+     "defendant": 0.02
     },
     "rulingsPerWeek": {
-     "plaintiff": 0.01,
-     "defendant": 0.01
+     "plaintiff": 0.005,
+     "defendant": 0.003
     },
     "grantRate": {
      "plaintiff": 0.5,
      "defendant": 0.5
     },
-    "basis": "Rule 28(j) letters and responses are docketed in CA4 as 'SUPPLEMENTAL AUTHORITIES (FRAP 28(j))' and 'Supplemental authorities response'. The app's classifier skips them, so they do not score. There have been no non-letter party filings since the May 7, 2026 argument (ECF 95-134). The projected scored filings are a possible court-ordered supplemental brief after the final CFTC Rule 40.11 (about 0.25; Kalshi's ECF 124 and 131 ask the court to wait for it) and a possible abeyance motion and response (about 0.2). That is about 0.7 per side over the about 18.5 open weeks, or 0.04 per side per week."
+    "basis": "Appeal decided Nov 18, 2026; the rehearing petition deadline was extended to Dec 16, 2026 (ECF 138); the only expected appellate filings are a possible rehearing petition and the mandate."
    },
    "milestones": [
     {
-     "label": "Fourth Circuit decision on appeal from denial of preliminary injunction (argued May 7, 2026; under submission)",
-     "windowStart": "2026-11-30",
-     "windowEnd": "2027-05-30",
-     "probability": 0.6,
-     "terminal": true,
+     "label": "Ruling on Kalshi's petition for rehearing en banc, if filed by the extended Dec 16, 2026 deadline",
+     "windowStart": "2026-12-17",
+     "windowEnd": "2027-03-31",
+     "probability": 0.55,
+     "terminal": false,
      "outcomes": [
       {
-       "probability": 0.7,
-       "label": "Denial of preliminary injunction affirmed",
+       "probability": 0.93,
+       "label": "Rehearing denied",
        "events": [
         {
-         "type": "appeal_won",
-         "side": "defendant",
+         "type": "motion_denied",
+         "side": "plaintiff",
          "lawyerName": null
         }
-       ]
+       ],
+       "endsCase": true
       },
       {
-       "probability": 0.3,
-       "label": "Reversed or vacated (in whole or part), including vacatur and remand in light of new CFTC rules",
+       "probability": 0.07,
+       "label": "Rehearing en banc granted",
        "events": [
         {
-         "type": "appeal_won",
+         "type": "motion_granted",
          "side": "plaintiff",
          "lawyerName": null
         }
        ]
       }
      ],
-     "sourceUrl": "https://www.ca4.uscourts.gov/oral-argument/oral-argument-audio-files"
+     "sourceUrl": "https://storage.courtlistener.com/recap/gov.uscourts.ca4.179613/gov.uscourts.ca4.179613.138.0.pdf"
     }
    ],
    "sources": [
@@ -340,7 +342,9 @@
     "https://storage.courtlistener.com/recap/gov.uscourts.ca4.179613/gov.uscourts.ca4.179613.133.0.pdf",
     "https://storage.courtlistener.com/recap/gov.uscourts.ca4.179613/gov.uscourts.ca4.179613.134.0.pdf",
     "https://www.ca4.uscourts.gov/oral-argument/oral-argument-audio-files",
-    "https://www.ca4.uscourts.gov/opinions/recent-opinions"
+    "https://www.ca4.uscourts.gov/opinions/recent-opinions",
+    "https://storage.courtlistener.com/recap/gov.uscourts.ca4.179613/gov.uscourts.ca4.179613.138.0.pdf",
+    "https://www.ca4.uscourts.gov/opinions/251892.P.pdf"
    ]
   }
  },
@@ -769,8 +773,8 @@
   "docketNumber": "26-5023",
   "caption": "United States v. Google LLC",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "Merits briefing in Google's appeal and the plaintiffs' cross-appeals from the Dec. 5, 2025 final judgment (Nos. 26-5023, 26-5047, 26-5049, consolidated) is essentially complete. The United States filed its final response/cross-appeal opening brief on Oct. 21, 2026 and its reply brief on cross-appeal on Oct. 29, 2026. Both covers still read \"Oral argument not yet scheduled.\"",
+   "asOf": "2026-12-06",
+   "stage": "Merits briefing in Google's appeal and the plaintiffs' cross-appeals from the Dec. 5, 2025 final judgment (Nos. 26-5023, 26-5047, 26-5049, consolidated) is essentially complete. The United States filed its final response/cross-appeal opening brief on Oct. 21, 2026 and its reply brief on cross-appeal on Oct. 29, 2026. Oral argument is set for Jan 28, 2027 (panel not yet named).",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 0.07,
@@ -788,10 +792,10 @@
    },
    "milestones": [
     {
-     "label": "D.C. Circuit decision on Google's appeal and the cross-appeals (Nos. 26-5023/26-5047/26-5049); Oct. 9, 2026 order calendars argument for the first appropriate date in January 2027",
-     "windowStart": "2027-02-22",
+     "label": "D.C. Circuit decision on Google's appeal and the cross-appeals (argument set for Jan 28, 2027)",
+     "windowStart": "2027-03-01",
      "windowEnd": "2027-05-30",
-     "probability": 0.44,
+     "probability": 0.42,
      "terminal": true,
      "outcomes": [
       {
@@ -844,7 +848,7 @@
        ]
       }
      ],
-     "sourceUrl": "https://storage.courtlistener.com/recap/gov.uscourts.cadc.42811/gov.uscourts.cadc.42811.01208896523.0.pdf"
+     "sourceUrl": "https://media.cadc.uscourts.gov/calendar/calendar.php?cal=FutureDates"
     }
    ],
    "sources": [
@@ -860,7 +864,8 @@
     "https://media.cadc.uscourts.gov/orders/rss.xml",
     "https://media.cadc.uscourts.gov/opinions/",
     "https://storage.courtlistener.com/recap/gov.uscourts.cadc.42811/gov.uscourts.cadc.42811.01208896523.0.pdf",
-    "https://storage.courtlistener.com/recap/gov.uscourts.cadc.42811/gov.uscourts.cadc.42811.01208894040.0.pdf"
+    "https://storage.courtlistener.com/recap/gov.uscourts.cadc.42811/gov.uscourts.cadc.42811.01208894040.0.pdf",
+    "https://media.cadc.uscourts.gov/calendar/calendar.php?cal=FutureDates"
    ]
   }
  },
@@ -976,8 +981,8 @@
   "docketNumber": "5:26-cv-07078",
   "caption": "Apple Inc. v. Liu",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "Fact discovery is underway under the Oct 28, 2026 case management order (ECF 198, modified by ECF 201), with jury trial set for July 19, 2027. Apple's preliminary-injunction motion was resolved by a stipulated order on Oct 16, 2026 (ECF 188). Defendants' joint Rule 12(b)(6) motion to dismiss (ECF 59) was fully briefed by Aug 26, 2026 and set for hearing on Oct 14, 2026. No ruling on it appears thr",
+   "asOf": "2026-12-06",
+   "stage": "Defendants withdrew their motion to dismiss on Nov 27, 2026 (ECF 216) and answered with counterclaims (ECF 217); Apple filed a First Amended Complaint on Dec 1 (ECF 220), so defendants' response is due Dec 31, 2026 (ECF 219); trial stays set for July 19, 2027.",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 0.9,
@@ -995,14 +1000,14 @@
    },
    "milestones": [
     {
-     "label": "Ruling on Defendants' joint Rule 12(b)(6) motion to dismiss (ECF 59), fully briefed Aug 26, 2026 and set for hearing Oct 14, 2026",
-     "windowStart": "2026-11-30",
+     "label": "Ruling on defendants' motion to dismiss the First Amended Complaint (none filed yet; response due Dec 31, 2026)",
+     "windowStart": "2027-02-15",
      "windowEnd": "2027-05-30",
-     "probability": 0.62,
+     "probability": 0.12,
      "terminal": false,
      "outcomes": [
       {
-       "probability": 0.6,
+       "probability": 0.55,
        "label": "Motion denied",
        "events": [
         {
@@ -1013,8 +1018,8 @@
        ]
       },
       {
-       "probability": 0.37,
-       "label": "Granted in part, or granted with leave to amend",
+       "probability": 0.45,
+       "label": "Granted in whole or part",
        "events": [
         {
          "type": "motion_granted",
@@ -1022,21 +1027,41 @@
          "lawyerName": null
         }
        ]
-      },
-      {
-       "probability": 0.03,
-       "label": "Federal claims dismissed with prejudice and state claims dropped (case ends here)",
-       "events": [
-        {
-         "type": "dismissed_favorable",
-         "side": "defendant",
-         "lawyerName": null
-        }
-       ],
-       "endsCase": true
       }
      ],
-     "sourceUrl": "https://storage.courtlistener.com/recap/gov.uscourts.cand.474095/gov.uscourts.cand.474095.59.0.pdf"
+     "sourceUrl": "https://storage.courtlistener.com/recap/gov.uscourts.cand.474095/gov.uscourts.cand.474095.219.0.pdf"
+    },
+    {
+     "label": "Ruling on Apple's motion to dismiss defendants' counterclaims (none filed yet)",
+     "windowStart": "2027-02-15",
+     "windowEnd": "2027-05-30",
+     "probability": 0.18,
+     "terminal": false,
+     "outcomes": [
+      {
+       "probability": 0.55,
+       "label": "Granted in whole or part",
+       "events": [
+        {
+         "type": "motion_granted",
+         "side": "plaintiff",
+         "lawyerName": null
+        }
+       ]
+      },
+      {
+       "probability": 0.45,
+       "label": "Motion denied",
+       "events": [
+        {
+         "type": "motion_denied",
+         "side": "plaintiff",
+         "lawyerName": null
+        }
+       ]
+      }
+     ],
+     "sourceUrl": "https://storage.courtlistener.com/recap/gov.uscourts.cand.474095/gov.uscourts.cand.474095.217.0.pdf"
     },
     {
      "label": "Settlement or other negotiated resolution of all claims",
@@ -1093,7 +1118,11 @@
     "https://macdailynews.com/2026/10/15/openai-agrees-not-to-use-alleged-apple-trade-secrets-after-judge-signals-likely-injunction/",
     "https://www.techbetweenthelines.com/apple-openai-trade-secrets-injunction-hearing/",
     "https://thenextweb.com/news/apple-openai-trade-secrets-hearing",
-    "https://9to5mac.com/2026/10/27/apple-wins-expanded-access-to-evidence-in-openai-trade-secrets-lawsuit/"
+    "https://9to5mac.com/2026/10/27/apple-wins-expanded-access-to-evidence-in-openai-trade-secrets-lawsuit/",
+    "https://storage.courtlistener.com/recap/gov.uscourts.cand.474095/gov.uscourts.cand.474095.216.0.pdf",
+    "https://storage.courtlistener.com/recap/gov.uscourts.cand.474095/gov.uscourts.cand.474095.217.0.pdf",
+    "https://storage.courtlistener.com/recap/gov.uscourts.cand.474095/gov.uscourts.cand.474095.219.0.pdf",
+    "https://storage.courtlistener.com/recap/gov.uscourts.cand.474095/gov.uscourts.cand.474095.220.0.pdf"
    ]
   }
  },
@@ -1552,8 +1581,8 @@
   "docketNumber": "2:25-cv-08884",
   "caption": "Federal Trade Commission v. Live Nation Entertainment, Inc.",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "The motion to dismiss was denied on Sept 28, 2026 (ECF 127). Defendants answered on Oct 13 (ECF 135) and filed an amended answer on Oct 29 (ECF 147). On Oct 23 the court took the scheduling conference under submission and said a separate scheduling order would follow (ECF 145); no scheduling order appears on the docket through ECF 151 (Nov 6). The case is entering fact discovery, and the parties' ",
+   "asOf": "2026-12-06",
+   "stage": "The motion to dismiss was denied Sept 28, 2026 and defendants filed an amended answer Oct 29; no trial date is set (the FTC proposed April 2028, defendants Oct 2028). On Nov 19, 2026 plaintiffs moved to strike most of defendants' affirmative defenses; the opposition was filed Dec 3 and the hearing is noticed for Jan 7, 2027.",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 0.15,
@@ -1570,6 +1599,38 @@
     "basis": "The docket has run at about 2.55 entries per week overall (ECF 1 on 2025-09-18 to ECF 151 on 2026-11-06, 59 weeks). That span includes a stay of about 7 weeks during the FTC appropriations lapse (Oct 2 to about Nov 19, 2025, per ECF 51), leaving about 52 active weeks. Most entries are pro hac vice applications, Zoom requests, and amicus motions. I counted substantive party filings directly. Plaintiff side, about 8-9: complaint (1), FTC motion to stay (45), joint status report (51), MTD and RJN oppositions (64, 65), surreply motion (97), supplemental authority (123), joint 26(f) report (134), j"
    },
    "milestones": [
+    {
+     "label": "Ruling on plaintiffs' motion to strike affirmative defenses (hearing noticed for Jan 7, 2027)",
+     "windowStart": "2027-01-07",
+     "windowEnd": "2027-05-30",
+     "probability": 0.65,
+     "terminal": false,
+     "outcomes": [
+      {
+       "probability": 0.6,
+       "label": "Granted in whole or part",
+       "events": [
+        {
+         "type": "motion_granted",
+         "side": "plaintiff",
+         "lawyerName": null
+        }
+       ]
+      },
+      {
+       "probability": 0.4,
+       "label": "Denied",
+       "events": [
+        {
+         "type": "motion_denied",
+         "side": "plaintiff",
+         "lawyerName": null
+        }
+       ]
+      }
+     ],
+     "sourceUrl": null
+    },
     {
      "label": "Ruling on defendants' anticipated motion for judgment on the pleadings (Rule 12(c)) on the BOTS Act claim",
      "windowStart": "2027-02-01",
@@ -1661,8 +1722,8 @@
   "docketNumber": "4:25-cv-03477",
   "caption": "Federal Trade Commission v. Uber Technologies, Inc.",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "Fact discovery, supervised by Magistrate Judge Thomas S. Hixson, is in its last weeks after being extended to December 16, 2026. No summary judgment motions had been filed as of the July 24, 2026 order, which said trial was about a year away.",
+   "asOf": "2026-12-06",
+   "stage": "Fact discovery, supervised by Magistrate Judge Thomas S. Hixson, ends December 16, 2026. On Nov 16, 2026 the court struck three of Uber's eight affirmative defenses (two with leave to amend) and kept five; no summary judgment motions have been filed.",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 0.5,
@@ -1831,8 +1892,8 @@
   "docketNumber": "1:21-md-03010",
   "caption": "In re Google Digital Advertising Antitrust Litigation",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "This multi-track MDL is in pretrial proceedings: the Daily Mail/Gannett v. Google jury trial is set for April 5, 2027, Google's fully briefed motion to stay or postpone it (ECF 2079/2080) was still pending in the latest available filings (Nov 6–10, 2026), the AdX Publisher Class has asked for remand to N.D. Cal., Inform's Georgia-law claims await a supplemental-jurisdiction ruling, and the competi",
+   "asOf": "2026-12-06",
+   "stage": "On Nov 19, 2026 Judge Castel granted Google's renewed motion to adjourn and moved the Daily Mail/Gannett jury trial to Oct 25, 2027; pretrial submission deadlines are unchanged and other rulings are pending.",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 2.0,
@@ -1850,15 +1911,15 @@
    },
    "milestones": [
     {
-     "label": "Ruling on Google's fully briefed motion to stay the Daily Mail/Gannett and Publisher Class cases or, alternatively, postpone the April 5, 2027 trial (ECF 2079/2080; reply Oct 30, 2026)",
-     "windowStart": "2026-11-30",
-     "windowEnd": "2027-01-20",
-     "probability": 0.55,
+     "label": "Ruling on Google's motion to stay proceedings pending its Fourth Circuit appeal (ECF 2079), if still pending",
+     "windowStart": "2026-12-07",
+     "windowEnd": "2027-03-31",
+     "probability": 0.15,
      "terminal": false,
      "outcomes": [
       {
-       "probability": 0.65,
-       "label": "Motion denied; trial date kept",
+       "probability": 0.7,
+       "label": "Remaining stay request denied",
        "events": [
         {
          "type": "motion_denied",
@@ -1868,8 +1929,8 @@
        ]
       },
       {
-       "probability": 0.35,
-       "label": "Stay granted, or trial postponed under the alternative request",
+       "probability": 0.3,
+       "label": "Stay granted in whole or part",
        "events": [
         {
          "type": "motion_granted",
@@ -1882,57 +1943,10 @@
      "sourceUrl": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.564903/gov.uscourts.nysd.564903.2125.0.pdf"
     },
     {
-     "label": "Daily Mail/Gannett v. Google jury trial set for April 5, 2027 (final pretrial conference Jan 20, 2027): verdict",
-     "windowStart": "2027-04-05",
-     "windowEnd": "2027-05-14",
-     "probability": 0.42,
-     "terminal": false,
-     "outcomes": [
-      {
-       "probability": 0.68,
-       "label": "Jury verdict for Daily Mail/Gannett on at least one claim",
-       "events": [
-        {
-         "type": "verdict_win",
-         "side": "plaintiff",
-         "lawyerName": null
-        },
-        {
-         "type": "verdict_loss",
-         "side": "defendant",
-         "lawyerName": null
-        }
-       ]
-      },
-      {
-       "probability": 0.27,
-       "label": "Defense verdict for Google",
-       "events": [
-        {
-         "type": "verdict_win",
-         "side": "defendant",
-         "lawyerName": null
-        },
-        {
-         "type": "verdict_loss",
-         "side": "plaintiff",
-         "lawyerName": null
-        }
-       ]
-      },
-      {
-       "probability": 0.05,
-       "label": "Hung jury or mistrial",
-       "events": []
-      }
-     ],
-     "sourceUrl": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.564903/gov.uscourts.nysd.564903.2054.0.pdf"
-    },
-    {
      "label": "Settlement between Daily Mail/Gannett and Google before trial",
      "windowStart": "2026-11-30",
      "windowEnd": "2027-05-30",
-     "probability": 0.08,
+     "probability": 0.05,
      "terminal": false,
      "outcomes": [
       {
@@ -1962,7 +1976,7 @@
     },
     {
      "label": "Ruling on whether to exercise supplemental jurisdiction over Inform's Georgia-law claims and on Google's request for summary judgment on them (letter briefs ECF 2066, 2075)",
-     "windowStart": "2026-11-30",
+     "windowStart": "2026-12-07",
      "windowEnd": "2027-02-28",
      "probability": 0.45,
      "terminal": false,
@@ -2018,7 +2032,9 @@
     "https://storage.courtlistener.com/recap/gov.uscourts.nysd.564903/gov.uscourts.nysd.564903.2125.0.pdf",
     "https://storage.courtlistener.com/recap/gov.uscourts.nysd.564903/gov.uscourts.nysd.564903.2144.0.pdf",
     "https://storage.courtlistener.com/recap/gov.uscourts.nysd.564903/gov.uscourts.nysd.564903.2159.0.pdf",
-    "https://storage.courtlistener.com/recap/gov.uscourts.vaed.533508/gov.uscourts.vaed.533508.1861.0.pdf"
+    "https://storage.courtlistener.com/recap/gov.uscourts.vaed.533508/gov.uscourts.vaed.533508.1861.0.pdf",
+    "https://www.courtlistener.com/docket/60149069/in-re-google-digital-advertising-antitrust-litigation/",
+    "https://storage.courtlistener.com/recap/gov.uscourts.nysd.564903/gov.uscourts.nysd.564903.2164.0.pdf"
    ]
   }
  },
@@ -2027,8 +2043,8 @@
   "docketNumber": "4:18-cv-07669",
   "caption": "In re NVIDIA Corporation Securities Litigation",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "Class certified (Mar. 25, 2026) and Rule 23(f) review denied (May 26, 2026); the parties told the court on or about Oct. 23, 2026 that they had settled, and Rule 23(e) preliminary and final approval of the settlement are still pending.",
+   "asOf": "2026-12-06",
+   "stage": "Class certified Mar. 25, 2026 and Rule 23(f) review denied May 26, 2026. On Nov 24, 2026 Lead Plaintiff moved for preliminary approval of a $290 million cash class settlement (hearing noticed for Feb 4, 2027); final approval would come later.",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 0.08,
@@ -2046,8 +2062,8 @@
    },
    "milestones": [
     {
-     "label": "Ruling on Lead Plaintiffs' motion for preliminary approval of the class settlement",
-     "windowStart": "2026-12-15",
+     "label": "Ruling on Lead Plaintiff's motion for preliminary approval of the $290M class settlement (hearing noticed for Feb 4, 2027)",
+     "windowStart": "2027-01-20",
      "windowEnd": "2027-04-30",
      "probability": 0.85,
      "terminal": false,
@@ -2081,7 +2097,7 @@
      "label": "Final approval of the class settlement and entry of judgment",
      "windowStart": "2027-04-01",
      "windowEnd": "2027-05-30",
-     "probability": 0.14,
+     "probability": 0.05,
      "terminal": true,
      "outcomes": [
       {
@@ -2209,8 +2225,8 @@
   "docketNumber": "1:23-cv-11195",
   "caption": "The New York Times Co. v. Microsoft Corp.",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "The case is part of MDL 3143 before Judge Stein, and the summary judgment motions are almost fully briefed: the News Plaintiffs' partial motion on training-based claims, plus OpenAI's and Microsoft's motions. Replies are due Nov 20, 2026, Rule 702 replies Nov 25, and an optional grounding/output summary judgment round against OpenAI runs Nov 25 to Dec 18, 2026; the News Plaintiffs' sanctions motio",
+   "asOf": "2026-12-06",
+   "stage": "The case is part of MDL 3143 before Judge Stein. The summary judgment cross-motions are fully briefed (replies filed Nov 20, 2026), and on Nov 25 the News Plaintiffs filed an optional grounding/output summary judgment motion against OpenAI (opposition due Dec 11, reply Dec 18); no ruling or argument date has been set.",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 0.5,
@@ -2334,10 +2350,10 @@
      "sourceUrl": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.640396/gov.uscourts.nysd.640396.2049.0.pdf"
     },
     {
-     "label": "Ruling on News Plaintiffs' summary judgment motion on grounding and output claims against OpenAI (if filed by Nov 25, 2026; briefing closes Dec 18, 2026)",
+     "label": "Ruling on News Plaintiffs' summary judgment motion on grounding and output claims against OpenAI (filed Nov 25, 2026)",
      "windowStart": "2027-02-01",
      "windowEnd": "2027-05-30",
-     "probability": 0.3,
+     "probability": 0.42,
      "terminal": false,
      "outcomes": [
       {
@@ -3079,8 +3095,8 @@
   "docketNumber": "1:25-cr-00579-PKC",
   "caption": "United States v. Chu et al.",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "Daniel Chu, the only remaining defendant after co-defendant David Goodgame's June 24, 2026 guilty plea, is in pretrial proceedings before Judge P. Kevin Castel on an eight-count superseding indictment; his motion to suppress electronic evidence awaits a ruling after a three-day evidentiary hearing that began Oct 7, 2026, and jury trial is set for Jan 25, 2027.",
+   "asOf": "2026-12-06",
+   "stage": "On Nov 20, 2026 Judge Castel granted in part and denied in part Daniel Chu's motion to suppress (four full text chains suppressed; blanket suppression denied; other out-of-scope material to be excluded at trial); trial is set for Jan 25, 2027.",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 0.8,
@@ -3098,42 +3114,10 @@
    },
    "milestones": [
     {
-     "label": "Ruling on Daniel Chu's motion to suppress electronic evidence (evidentiary hearing began Oct 7, 2026; defense post-hearing letter filed Oct 16, 2026)",
-     "windowStart": "2026-11-30",
-     "windowEnd": "2027-01-22",
-     "probability": 0.65,
-     "terminal": false,
-     "outcomes": [
-      {
-       "probability": 0.7,
-       "label": "Motion denied",
-       "events": [
-        {
-         "type": "motion_denied",
-         "side": "defendant",
-         "lawyerName": null
-        }
-       ]
-      },
-      {
-       "probability": 0.3,
-       "label": "Motion granted in whole or in part (e.g., suppression of material non-responsive to the warrants)",
-       "events": [
-        {
-         "type": "motion_granted",
-         "side": "defendant",
-         "lawyerName": null
-        }
-       ]
-      }
-     ],
-     "sourceUrl": "https://attachments.galewood.ai/attachments/01a15097-8ec5-7a27-a2f4-1a8ffc093b05/document/US-vs-CHU-Letter.by.Matt-10.16.26.pdf"
-    },
-    {
      "label": "Guilty plea by Daniel Chu before the Jan 25, 2027 trial",
      "windowStart": "2026-11-30",
      "windowEnd": "2027-01-25",
-     "probability": 0.2,
+     "probability": 0.25,
      "terminal": true,
      "outcomes": [
       {
@@ -3170,7 +3154,7 @@
      "label": "Jury trial set for Jan 25, 2027 begins and reaches a verdict",
      "windowStart": "2027-01-25",
      "windowEnd": "2027-03-15",
-     "probability": 0.32,
+     "probability": 0.38,
      "terminal": false,
      "outcomes": [
       {
@@ -3240,7 +3224,8 @@
     "https://niada.com/dashboard/trial-date-set-for-october-for-tricolor-executives/",
     "https://innercitypress.blogspot.com/2026/06/subprime-fraud-of-tricolor-led-to-sdny_01135290577.html?m=0",
     "https://www.law360.com/articles/2529889/ex-tricolor-ceo-says-feds-botched-warrants-in-fraud-case",
-    "https://fdicoig.gov/news/investigations-press-releases/ceo-cfo-coo-charged-connection-billion-dollar-collapse-tricolor"
+    "https://fdicoig.gov/news/investigations-press-releases/ceo-cfo-coo-charged-connection-billion-dollar-collapse-tricolor",
+    "https://www.steptoe.com/a/web/2H9NchdSr1BxDhAuEKM3LA/us-v-chu-order.pdf"
    ]
   }
  },
@@ -3249,8 +3234,8 @@
   "docketNumber": "2:24-cr-00621",
   "caption": "United States v. Durk Banks et al.",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "The jury reached a verdict on Sept 11, 2026, which per the defense's Oct 27 brief acquitted Banks on the counts tried (Counts 2–6 of the Fourth Superseding Indictment); the severed VICAR counts (Counts 1 and 7) remain pending for trial on Aug 30, 2027, and Banks' bail-review application has been under submission since Nov 4, 2026.",
+   "asOf": "2026-12-06",
+   "stage": "On Dec 1, 2026 Judge Fitzgerald conditionally granted Banks pretrial release, subject to court approval of a bond package; he remains in custody and the two severed counts are set for trial Aug 30, 2027.",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 0.35,
@@ -3268,26 +3253,15 @@
    },
    "milestones": [
     {
-     "label": "Ruling on Banks' application for bail review / release on bond (heard and taken under submission Nov 4, 2026)",
-     "windowStart": "2026-11-30",
-     "windowEnd": "2027-01-29",
-     "probability": 0.35,
+     "label": "Ruling on approval of Banks' final bond package (release conditionally granted Dec 1, 2026)",
+     "windowStart": "2026-12-07",
+     "windowEnd": "2027-02-26",
+     "probability": 0.6,
      "terminal": false,
      "outcomes": [
       {
-       "probability": 0.6,
-       "label": "Bail review denied; detention continues",
-       "events": [
-        {
-         "type": "motion_denied",
-         "side": "defendant",
-         "lawyerName": null
-        }
-       ]
-      },
-      {
-       "probability": 0.4,
-       "label": "Release on bond granted with conditions",
+       "probability": 0.65,
+       "label": "Bond package approved; release ordered",
        "events": [
         {
          "type": "motion_granted",
@@ -3295,9 +3269,20 @@
          "lawyerName": null
         }
        ]
+      },
+      {
+       "probability": 0.35,
+       "label": "Bond package rejected or release revoked",
+       "events": [
+        {
+         "type": "motion_denied",
+         "side": "defendant",
+         "lawyerName": null
+        }
+       ]
       }
      ],
-     "sourceUrl": "https://storage.courtlistener.com/recap/gov.uscourts.cacd.945255/gov.uscourts.cacd.945255.765.0.pdf"
+     "sourceUrl": "https://www.theunionstar.com/lil-durk-granted-conditional-bail-but-he-is-not-going-home-yet/"
     },
     {
      "label": "Ruling on an anticipated defense motion to dismiss the severed VICAR counts against Banks on double jeopardy / collateral estoppel grounds (or a government dismissal of those counts)",
@@ -3425,7 +3410,8 @@
     "https://storage.courtlistener.com/recap/gov.uscourts.cacd.945255/gov.uscourts.cacd.945255.758.0.pdf",
     "https://storage.courtlistener.com/recap/gov.uscourts.cacd.945255/gov.uscourts.cacd.945255.763.0.pdf",
     "https://storage.courtlistener.com/recap/gov.uscourts.cacd.945255/gov.uscourts.cacd.945255.764.0.pdf",
-    "https://storage.courtlistener.com/recap/gov.uscourts.cacd.945255/gov.uscourts.cacd.945255.765.0.pdf"
+    "https://storage.courtlistener.com/recap/gov.uscourts.cacd.945255/gov.uscourts.cacd.945255.765.0.pdf",
+    "https://www.theunionstar.com/lil-durk-granted-conditional-bail-but-he-is-not-going-home-yet/"
    ]
   }
  },
@@ -3434,8 +3420,8 @@
   "docketNumber": "1:25-cr-00323",
   "caption": "United States v. Earnest et al.",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "Pretrial: Rozier and co-defendant Laster are set for a Feb. 8, 2027 jury trial before Judge DeArcy Hall; Rozier's motions to dismiss and to transfer venue (fully briefed July 31, 2026) have no publicly reported ruling, and both sides made pretrial filings Nov. 12-13, 2026.",
+   "asOf": "2026-12-06",
+   "stage": "Co-defendant Deniro Laster pleaded guilty on Dec 2, 2026 (the fifth of six defendants), leaving Terry Rozier as the only defendant set for the February 2027 trial; his motions to dismiss are pending.",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 0.65,
@@ -3506,7 +3492,7 @@
      "sourceUrl": "https://www.courthousenews.com/wp-content/uploads/2026/07/rozier-motion-dismiss-eastern-district-new-york.pdf"
     },
     {
-     "label": "Jury trial of Rozier and Laster scheduled to begin Feb. 8, 2027 (E.D.N.Y.)",
+     "label": "Jury trial of Rozier set to begin Feb. 8, 2027 (E.D.N.Y.)",
      "windowStart": "2027-02-08",
      "windowEnd": "2027-03-12",
      "probability": 0.45,
@@ -3570,7 +3556,7 @@
      "label": "Guilty plea by Rozier before trial",
      "windowStart": "2026-11-30",
      "windowEnd": "2027-02-08",
-     "probability": 0.15,
+     "probability": 0.2,
      "terminal": false,
      "outcomes": [
       {
@@ -3602,27 +3588,6 @@
       }
      ],
      "sourceUrl": "https://www.espn.com/nba/story/_/id/50472807/terry-rozier-unders-bet-hornets-teammate"
-    },
-    {
-     "label": "Guilty plea by a co-defendant without pool counsel (Laster; Earnest or Hennen if still pending) before trial",
-     "windowStart": "2026-11-30",
-     "windowEnd": "2027-02-08",
-     "probability": 0.25,
-     "terminal": false,
-     "outcomes": [
-      {
-       "probability": 1.0,
-       "label": "At least one co-defendant pleads guilty",
-       "events": [
-        {
-         "type": "guilty_plea",
-         "side": "plaintiff",
-         "lawyerName": null
-        }
-       ]
-      }
-     ],
-     "sourceUrl": "https://www.ifrahlaw.com/wp-content/uploads/2026/06/Law360-Roziers-Betting-Case-Set-For-2027-Amid-26M-NBA-Fight.pdf"
     },
     {
      "label": "Ruling on Rozier post-trial Rule 29/33 motions (only if convicted at the Feb. 2027 trial)",
@@ -3671,7 +3636,8 @@
     "https://www.espn.com/nba/story/_/id/49310839/judge-denies-terry-rozier-request-modify-bail-conditions",
     "https://www.espn.com/nba/story/_/id/49022915/terry-rozier-pleads-not-guilty-new-charges-feb-trial-set",
     "https://www.espn.com/nba/story/_/id/48904034/terry-rozier-100k-bribe-betting-scheme-federal-prosecutors-nba",
-    "https://en.wikipedia.org/wiki/2025_NBA_illegal_gambling_prosecution"
+    "https://en.wikipedia.org/wiki/2025_NBA_illegal_gambling_prosecution",
+    "https://www.tsn.ca/nba/article/rozier-co-defendant-pleads-guilty-admits-to-using-inside-info-in-betting-case-n1-50665674/"
    ]
   }
  },
@@ -3680,8 +3646,8 @@
   "docketNumber": "1:25-cr-00346-KAM",
   "caption": "United States v. Emmanuel Clase de la Cruz and Luis Leandro Ortiz Ribera",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "Clase, Ortiz and co-defendant Robinson Vásquez Germosen are on trial together before Judge Matsumoto: jury selection began Nov 2, 2026, openings were Nov 4, testimony was set to resume Nov 12, and the judge expects the trial to last to about Dec 3, 2026. Defendant-4, Luis Arismendy Paca Méndez (extradited Oct 19, 2026), is not part of this trial.",
+   "asOf": "2026-12-06",
+   "stage": "Jury deliberations began Dec 2, 2026; on Dec 3 the jury told Judge Matsumoto it was at an impasse and was sent home, with deliberations set to resume Dec 7.",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 0.4,
@@ -3695,18 +3661,18 @@
      "plaintiff": 0.65,
      "defendant": 0.3
     },
-    "basis": "Docket pace: ECF 80→142 (Feb 12–May 22, 2026) ≈ 62 entries in 14.1 weeks ≈ 4.4/week. ECF 219→313 (Sep 8–Oct 23, 2026) ≈ 94 entries in 6.4 weeks ≈ 14.6/week. These are season averages that blend two periods. The first is about 1–1.5 trial and deliberation weeks (roughly 3 defense and 2 government substantive filings per week). The second is about 24 post-verdict weeks. If there is a conviction (≈0.81), those weeks bring Rule 29/33 motions, oppositions and replies, forfeiture papers, sentencing memos where sentencing falls before May 30, and Defendant-4's pretrial filings. If all are acquitted, "
+    "basis": "Docket pace: ECF 80-142 (Feb 12-May 22, 2026) about 4.4 entries/week; ECF 219-313 (Sep 8-Oct 23, 2026) about 14.6/week. Season averages blend one or two deliberation weeks with about 24 later weeks. After a conviction (about 0.58): Rule 29/33 briefing, forfeiture and sentencing papers, and Defendant-4's pretrial filings. After a mistrial (about 0.31): retrial motions and exhibit and witness filings at a similar pace. After a full acquittal (about 0.08): only Defendant-4's case remains."
    },
    "milestones": [
     {
-     "label": "Jury verdict in the joint trial of Clase, Ortiz and Vásquez Germosen (trial began Nov 2, 2026; judge expects it to run to about Dec 3, 2026)",
-     "windowStart": "2026-11-30",
-     "windowEnd": "2026-12-15",
-     "probability": 0.85,
+     "label": "Jury verdict or mistrial in the joint trial (deliberations began Dec 2; jury reported an impasse Dec 3; resumes Dec 7)",
+     "windowStart": "2026-12-07",
+     "windowEnd": "2026-12-14",
+     "probability": 0.97,
      "terminal": false,
      "outcomes": [
       {
-       "probability": 0.85,
+       "probability": 0.6,
        "label": "At least one defendant convicted on at least one count",
        "events": [
         {
@@ -3722,8 +3688,8 @@
        ]
       },
       {
-       "probability": 0.1,
-       "label": "All three defendants acquitted on all counts",
+       "probability": 0.08,
+       "label": "All defendants acquitted on all counts",
        "events": [
         {
          "type": "verdict_win",
@@ -3738,18 +3704,18 @@
        ]
       },
       {
-       "probability": 0.05,
+       "probability": 0.32,
        "label": "Hung jury or mistrial",
        "events": []
       }
      ],
-     "sourceUrl": "https://www.espn.com/mlb/story/_/id/50394314/ex-guardian-bo-naylor-testifies-clase-ortiz-trial"
+     "sourceUrl": "https://www.tsn.ca/mlb/article/jury-in-betting-trial-of-guardians-clase-ortiz-says-its-at-an-impasse/"
     },
     {
      "label": "Ruling on post-trial Rule 29/33 motions (applies only if a defendant is convicted)",
      "windowStart": "2027-02-15",
      "windowEnd": "2027-05-30",
-     "probability": 0.38,
+     "probability": 0.33,
      "terminal": false,
      "outcomes": [
       {
@@ -3797,6 +3763,53 @@
       }
      ],
      "sourceUrl": "https://www.espn.com/mlb/story/_/id/50402459/emmanuel-clase-luis-ortiz-information-trial-testimony-bettor"
+    },
+    {
+     "label": "Retrial verdict (only after a mistrial in the Dec 2026 trial)",
+     "windowStart": "2027-03-01",
+     "windowEnd": "2027-05-30",
+     "probability": 0.11,
+     "terminal": false,
+     "outcomes": [
+      {
+       "probability": 0.65,
+       "label": "At least one defendant convicted on at least one retried count",
+       "events": [
+        {
+         "type": "verdict_win",
+         "side": "plaintiff",
+         "lawyerName": null
+        },
+        {
+         "type": "verdict_loss",
+         "side": "defendant",
+         "lawyerName": null
+        }
+       ]
+      },
+      {
+       "probability": 0.17,
+       "label": "All retried defendants acquitted on all counts",
+       "events": [
+        {
+         "type": "verdict_win",
+         "side": "defendant",
+         "lawyerName": null
+        },
+        {
+         "type": "verdict_loss",
+         "side": "plaintiff",
+         "lawyerName": null
+        }
+       ]
+      },
+      {
+       "probability": 0.18,
+       "label": "Hung jury or mistrial again",
+       "events": []
+      }
+     ],
+     "sourceUrl": "https://www.tsn.ca/mlb/article/jury-in-betting-trial-of-guardians-clase-ortiz-says-its-at-an-impasse/"
     }
    ],
    "sources": [
@@ -3817,7 +3830,8 @@
     "https://courthousenews.com/bettors-testify-at-cleveland-guardians-rigged-pitching-trial/",
     "https://www.espn.com/mlb/story/_/id/50402459/emmanuel-clase-luis-ortiz-information-trial-testimony-bettor",
     "https://nypost.com/2026/11/06/sports/witness-in-mlb-pitch-rigging-case-stopped-getting-info-after-shohei-ohtani-interpreter-scandal/",
-    "https://www.cleveland.com/court-justice/2026/11/why-would-emmanuel-clase-risk-his-career-feds-point-to-670k-tax-debt.html"
+    "https://www.cleveland.com/court-justice/2026/11/why-would-emmanuel-clase-risk-his-career-feds-point-to-670k-tax-debt.html",
+    "https://www.tsn.ca/mlb/article/jury-in-betting-trial-of-guardians-clase-ortiz-says-its-at-an-impasse/"
    ]
   }
  },
@@ -3949,77 +3963,29 @@
   "docketNumber": "18-CR-457 (AMD) (JAM)",
   "caption": "United States v. Huawei Technologies Co., Ltd., et al.",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "The jury trial of four Huawei corporate defendants before Judge Ann M. Donnelly began Sept. 8, 2026. The government rested Oct. 28 after 61 prosecution witnesses, and the defense was still presenting evidence through at least Nov. 10. Closing arguments are set for Monday, Nov. 16, 2026, and trial days are calendared for Nov. 16–17. Jury deliberations are expected to follow.",
+   "asOf": "2026-12-06",
+   "stage": "A jury convicted Huawei and three subsidiaries on 10 of 12 counts on Nov 24, 2026 (acquitted on RICO and obstruction conspiracy); sentencing is set for Sept 14, 2027 and the defense says it will appeal.",
    "activity": {
     "filingsPerWeek": {
-     "plaintiff": 0.31,
-     "defendant": 0.4
+     "plaintiff": 0.35,
+     "defendant": 0.45
     },
     "rulingsPerWeek": {
-     "plaintiff": 0.04,
-     "defendant": 0.06
+     "plaintiff": 0.045,
+     "defendant": 0.068
     },
     "grantRate": {
      "plaintiff": 0.65,
      "defendant": 0.35
     },
-    "basis": "Docket pace: ECF 756 (filed Jul 21) to ECF 839 (Sep 4) is about 13 entries per week, and ECF 839 to ECF 913 (by Oct 20) is about 11 per week during trial. The guide's heuristic (30% substantive, 8% rulings) would give about 3.4 party filings per week (about 1.7 per side) and about 0.9 rulings per week, but that is the pace while evidence is being taken, and many of those entries are daily trial minute entries. An in-season acquittal of all defendants ends the case (endsCase); the rates stay the post-verdict blend (scaled 0.88), a small accepted double discount."
+    "basis": "Post-conviction pace after the Nov 24, 2026 verdict: post-trial motions, briefing and pre-sentencing filings, ~0.35/0.45 substantive filings per week and ~0.045/0.068 rulings; sentencing is Sept 14, 2027, after the season."
    },
    "milestones": [
     {
-     "label": "Jury verdict in the trial of Huawei Technologies, Huawei Device Co., Huawei Device USA and Futurewei on the 12 counts submitted from the S-4 indictment. Closing arguments are set for Monday, Nov. 16, ",
-     "windowStart": "2026-11-30",
-     "windowEnd": "2026-12-11",
-     "probability": 0.28,
-     "terminal": false,
-     "outcomes": [
-      {
-       "probability": 0.83,
-       "label": "Conviction of at least one defendant on at least one count",
-       "events": [
-        {
-         "type": "verdict_win",
-         "side": "plaintiff",
-         "lawyerName": null
-        },
-        {
-         "type": "verdict_loss",
-         "side": "defendant",
-         "lawyerName": null
-        }
-       ]
-      },
-      {
-       "probability": 0.12,
-       "label": "Acquittal of all defendants on all counts",
-       "events": [
-        {
-         "type": "verdict_win",
-         "side": "defendant",
-         "lawyerName": null
-        },
-        {
-         "type": "verdict_loss",
-         "side": "plaintiff",
-         "lawyerName": null
-        }
-       ],
-       "endsCase": true
-      },
-      {
-       "probability": 0.05,
-       "label": "Hung jury / mistrial",
-       "events": []
-      }
-     ],
-     "sourceUrl": "https://matthewrussellleeicp.substack.com/p/courtroom-extra-after-press-escorted"
-    },
-    {
-     "label": "Post-verdict ruling on the defendants' renewed Rule 29 motion for acquittal and any Rule 33 motion for a new trial (applies only if there is a conviction)",
-     "windowStart": "2027-02-01",
+     "label": "Ruling on post-verdict Rule 29/33 motions (convicted Nov 24, 2026; no briefing schedule found yet)",
+     "windowStart": "2027-01-15",
      "windowEnd": "2027-05-30",
-     "probability": 0.3,
+     "probability": 0.45,
      "terminal": false,
      "outcomes": [
       {
@@ -4066,7 +4032,9 @@
     "https://news.bgov.com/white-collar-and-criminal-law/chinas-huawei-comes-to-brooklyn-for-sweeping-us-criminal-trial",
     "https://law360.com/cases/5c5cba57e233927641a8e7ba/articles?page=1",
     "https://www.wxxinews.org/npr-news/2026-11-08/the-worlds-largest-telecoms-firm-is-on-trial-and-the-outcome-has-global-implications",
-    "https://www.fierce-network.com/broadband/opinion-huawei-vs-us-trial-goes-dark-and-should-bother-us"
+    "https://www.fierce-network.com/broadband/opinion-huawei-vs-us-trial-goes-dark-and-should-bother-us",
+    "https://gsmglobalnews.com/article/d20261125-sub6231-huaweisent1.html",
+    "https://www.timeslive.co.za/news/sci-tech/2026-11-25-chinas-huawei-convicted-in-sprawling-us-criminal-trial-over-iran-business/"
    ]
   }
  },
@@ -4361,8 +4329,8 @@
   "docketNumber": "3:24-cr-00551-E",
   "caption": "United States v. Philip Verges",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "Pretrial: the three-count indictment (one count of securities fraud, two counts of money laundering) against the only defendant is pending before Judge Ada Brown, and the jury trial has been continued from Oct 26, 2026 to Mar 1, 2027, with the pretrial conference set for Feb 26, 2027.",
+   "asOf": "2026-12-06",
+   "stage": "Pretrial: the three-count indictment (one count of securities fraud, two counts of money laundering) against the only defendant is now before Judge Kasdin M. Mitchell, and the jury trial has been continued from Oct 26, 2026 to Mar 1, 2027, with the pretrial conference set for Feb 26, 2027.",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 0.35,
@@ -4713,8 +4681,8 @@
   "docketNumber": "25-cr-00003-YGR",
   "caption": "United States v. Thao et al.",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "The jury trial of all four defendants (Sheng Thao, Andre Jones, David Duong, Andy Duong) began Oct 13, 2026 before Chief Judge Yvonne Gonzalez Rogers; defense cross-examination of the government's cooperating witness was set to continue Nov 13, and the trial is now expected to run into December 2026.",
+   "asOf": "2026-12-06",
+   "stage": "The jury began deliberating Dec 3, 2026 and resumes Dec 7; the judge has deferred ruling on a defense motion to dismiss over a cooperating witness's testimony and has said a retrial next year is one option.",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 1.6,
@@ -4732,14 +4700,14 @@
    },
    "milestones": [
     {
-     "label": "Jury verdict in the ongoing four-defendant trial (began Oct 13, 2026; now expected to run into December 2026)",
-     "windowStart": "2026-12-04",
-     "windowEnd": "2027-01-11",
+     "label": "Jury verdict in the four-defendant trial (deliberations began Dec 3, 2026; resume Dec 7)",
+     "windowStart": "2026-12-07",
+     "windowEnd": "2026-12-23",
      "probability": 1,
      "terminal": false,
      "outcomes": [
       {
-       "probability": 0.7802,
+       "probability": 0.76,
        "label": "Conviction of at least one defendant on at least one count",
        "events": [
         {
@@ -4755,7 +4723,7 @@
        ]
       },
       {
-       "probability": 0.1128,
+       "probability": 0.12,
        "label": "Acquittal of all defendants on all counts",
        "events": [
         {
@@ -4772,13 +4740,13 @@
        "endsCase": true
       },
       {
-       "probability": 0.047,
+       "probability": 0.08,
        "label": "Hung jury / mistrial",
        "events": []
       },
       {
-       "probability": 0.06,
-       "label": "No verdict in this window (verdict before Nov 30, mistrial before deliberations, or every defendant pleads)",
+       "probability": 0.04,
+       "label": "No verdict in this window",
        "events": []
       }
      ],
@@ -4799,15 +4767,15 @@
      }
     },
     {
-     "label": "Ruling on post-verdict Rule 29/33 motions (only if there is a conviction)",
-     "windowStart": "2027-02-01",
+     "label": "Ruling on the deferred motion to dismiss and post-verdict Rule 29/33 motions",
+     "windowStart": "2026-12-14",
      "windowEnd": "2027-05-30",
-     "probability": 0.52,
+     "probability": 0.6,
      "terminal": false,
      "outcomes": [
       {
-       "probability": 0.9,
-       "label": "Post-trial motions denied",
+       "probability": 0.78,
+       "label": "Motions denied",
        "events": [
         {
          "type": "motion_denied",
@@ -4817,8 +4785,8 @@
        ]
       },
       {
-       "probability": 0.1,
-       "label": "Post-trial motion granted in whole or part for at least one defendant",
+       "probability": 0.22,
+       "label": "Granted in whole or part for at least one defendant (dismissal or new trial)",
        "events": [
         {
          "type": "motion_granted",
@@ -4829,43 +4797,6 @@
       }
      ],
      "sourceUrl": "https://www.nbcbayarea.com/news/local/sheng-thao-corruption-trial-witness-credibility/4175220/"
-    },
-    {
-     "label": "Mid-trial guilty plea by one of the four trial defendants",
-     "windowStart": "2026-11-30",
-     "windowEnd": "2026-12-23",
-     "probability": 0.03,
-     "terminal": false,
-     "outcomes": [
-      {
-       "probability": 0.6,
-       "label": "Plea to the charged counts",
-       "events": [
-        {
-         "type": "guilty_plea",
-         "side": "plaintiff",
-         "lawyerName": null
-        }
-       ]
-      },
-      {
-       "probability": 0.4,
-       "label": "Plea to reduced/lesser charges",
-       "events": [
-        {
-         "type": "guilty_plea",
-         "side": "plaintiff",
-         "lawyerName": null
-        },
-        {
-         "type": "plea_reduced",
-         "side": "defendant",
-         "lawyerName": null
-        }
-       ]
-      }
-     ],
-     "sourceUrl": "https://courthousenews.com/defense-calls-prosecutions-star-witness-a-hustler-in-bribery-trial-of-ex-oakland-mayor/"
     }
    ],
    "sources": [
@@ -4890,7 +4821,9 @@
     "https://www.kqed.org/news/12081746/sheng-thao-corruption-case-judge-confirms-identity-of-key-fbi-informant",
     "https://courthousenews.com/jury-sworn-in-for-corruption-trial-of-former-oakland-mayor/",
     "https://courthousenews.com/defense-calls-prosecutions-star-witness-a-hustler-in-bribery-trial-of-ex-oakland-mayor/",
-    "https://www.irs.gov/node/142296"
+    "https://www.irs.gov/node/142296",
+    "https://www.kqed.org/news/12112288/jury-begins-deliberations-in-sheng-thaos-bribery-case-as-defense-seeks-to-toss-verdict",
+    "https://abc7news.com/post/jury-deliberations-begin-ex-oakland-mayor-sheng-thao-bribery-corruption-trial/20114465/"
    ]
   }
  },
@@ -4970,7 +4903,7 @@
   "docketNumber": "25-1311",
   "caption": "Apple Inc. v. Epic Games, Inc.",
   "outlook": {
-   "asOf": "2026-11-14",
+   "asOf": "2026-12-06",
    "stage": "Certiorari was granted on June 30, 2026, limited to Question 1 (civil contempt standard). Epic submitted its merits brief on Nov 13, 2026, Apple's reply brief is due Dec 14, 2026, and oral argument is set for Monday, Jan 11, 2027.",
    "activity": {
     "filingsPerWeek": {
@@ -5074,10 +5007,10 @@
      "sourceUrl": "https://www.supremecourt.gov/oral_arguments/argument_calendars/MonthlyArgumentCalJanuary2027.pdf"
     },
     {
-     "label": "Argument for the United States as amicus curiae (supporting neither party) on Jan 11, 2027, if the Solicitor General moves for and is granted argument time (no motion as of Nov 13, 2026)",
+     "label": "Argument for the United States as amicus curiae (supporting neither party) on Jan 11, 2027; SG's Nov 19, 2026 motion for divided argument pending",
      "windowStart": "2027-01-11",
      "windowEnd": "2027-01-11",
-     "probability": 0.58,
+     "probability": 0.8,
      "terminal": false,
      "outcomes": [
       {
@@ -5612,8 +5545,8 @@
   "docketNumber": "25-965",
   "caption": "Grand v. City of University Heights",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "Certiorari was granted June 30, 2026 and merits briefing is nearly done: respondents' brief was filed Oct 23, petitioner's reply is due on or before Nov 23, respondents may file a sur-reply (limited to the effect of petitioner's move out of the City) on or before Dec 2, and oral argument is set for Wednesday, Dec 9, 2026.",
+   "asOf": "2026-12-06",
+   "stage": "Argument is Dec 9, 2026: Rosenkranz for petitioner, Roper (Assistant to the Solicitor General) for the United States as amicus, and Blatt for the city; a mootness question was raised after the petitioner moved.",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 0.02,
@@ -5638,7 +5571,7 @@
      "terminal": false,
      "outcomes": [
       {
-       "probability": 0.92,
+       "probability": 0.98,
        "label": "Rosenkranz argues for petitioner and Blatt argues for respondents",
        "events": [
         {
@@ -5654,8 +5587,8 @@
        ]
       },
       {
-       "probability": 0.03,
-       "label": "Only Rosenkranz (of pool lawyers) argues; another lawyer argues for respondents",
+       "probability": 0.01,
+       "label": "Only Rosenkranz (of pool lawyers) argues",
        "events": [
         {
          "type": "scotus_argument",
@@ -5665,8 +5598,8 @@
        ]
       },
       {
-       "probability": 0.05,
-       "label": "Only Blatt (of pool lawyers) argues; another lawyer argues for petitioner",
+       "probability": 0.01,
+       "label": "Only Blatt (of pool lawyers) argues",
        "events": [
         {
          "type": "scotus_argument",
@@ -5676,44 +5609,7 @@
        ]
       }
      ],
-     "sourceUrl": "https://www.supremecourt.gov/oral_arguments/argument_calendars/MonthlyArgumentCalDecember2026.pdf"
-    },
-    {
-     "label": "Argument for the United States as amicus curiae on Dec 9, 2026, if the Solicitor General's Sep 8 motion for divided argument (10 minutes; petitioner consents) is granted",
-     "windowStart": "2026-12-09",
-     "windowEnd": "2026-12-09",
-     "probability": 0.92,
-     "terminal": false,
-     "outcomes": [
-      {
-       "probability": 0.65,
-       "label": "Harris argues for the United States",
-       "events": [
-        {
-         "type": "scotus_argument",
-         "side": null,
-         "lawyerName": "Sarah M. Harris"
-        }
-       ]
-      },
-      {
-       "probability": 0.02,
-       "label": "Sauer argues for the United States",
-       "events": [
-        {
-         "type": "scotus_argument",
-         "side": null,
-         "lawyerName": "D. John Sauer"
-        }
-       ]
-      },
-      {
-       "probability": 0.33,
-       "label": "Another Solicitor General's office attorney argues (e.g., Roper)",
-       "events": []
-      }
-     ],
-     "sourceUrl": "https://www.supremecourt.gov/DocketPDF/25/25-965/423474/20260908184033470_Grand%20Divided%20Argument%20Motion.pdf"
+     "sourceUrl": "https://www.supremecourt.gov/oral_arguments/argument_calendars.aspx"
     },
     {
      "label": "Supreme Court decision (argued Dec 9, 2026)",
@@ -5723,7 +5619,7 @@
      "terminal": true,
      "outcomes": [
       {
-       "probability": 0.72,
+       "probability": 0.68,
        "label": "Sixth Circuit judgment reversed or vacated (in whole or part)",
        "events": [
         {
@@ -5734,7 +5630,7 @@
        ]
       },
       {
-       "probability": 0.22,
+       "probability": 0.2,
        "label": "Sixth Circuit judgment affirmed",
        "events": [
         {
@@ -5745,8 +5641,8 @@
        ]
       },
       {
-       "probability": 0.06,
-       "label": "Writ dismissed as improvidently granted or petition dismissed (no merits winner)",
+       "probability": 0.12,
+       "label": "Writ dismissed as improvidently granted or case dismissed as moot",
        "events": []
       }
      ],
@@ -5846,8 +5742,8 @@
   "docketNumber": "25-1017",
   "caption": "Republican National Committee v. Mi Familia Vota",
   "outlook": {
-   "asOf": "2026-11-14",
-   "stage": "Merits briefing closed with the Nov 12, 2026 replies, and the case is set for oral argument on Tuesday, Dec 8, 2026, split 15 minutes for the RNC, 15 minutes for the United States in support of petitioner, and 30 minutes for a single respondents' advocate (the respondents' motion to divide their time was denied Nov 9, 2026); the Court has not yet posted its December hearing list naming the advocat",
+   "asOf": "2026-12-06",
+   "stage": "Argument is Dec 8, 2026: Dickey for the RNC, Acting Solicitor General Mooppan for the United States, and Danielle Lang for all respondents.",
    "activity": {
     "filingsPerWeek": {
      "plaintiff": 0.02,
@@ -5865,47 +5761,15 @@
    },
    "milestones": [
     {
-     "label": "Oral argument set for Tuesday, Dec 8, 2026 (15 min RNC / 15 min United States / 30 min one advocate for respondents)",
+     "label": "Oral argument set for Tuesday, Dec 8, 2026 (hearing list: Dickey for RNC; Mooppan for the United States; Lang for respondents)",
      "windowStart": "2026-12-08",
      "windowEnd": "2026-12-08",
      "probability": 0.97,
      "terminal": false,
      "outcomes": [
       {
-       "probability": 0.112,
-       "label": "Dickey argues for RNC; Waxman argues for respondents",
-       "events": [
-        {
-         "type": "scotus_argument",
-         "side": null,
-         "lawyerName": "Gilbert Charles Dickey"
-        },
-        {
-         "type": "scotus_argument",
-         "side": null,
-         "lawyerName": "Seth P. Waxman"
-        }
-       ]
-      },
-      {
-       "probability": 0.0105,
-       "label": "Dickey argues for RNC; Fox argues for respondents",
-       "events": [
-        {
-         "type": "scotus_argument",
-         "side": null,
-         "lawyerName": "Gilbert Charles Dickey"
-        },
-        {
-         "type": "scotus_argument",
-         "side": null,
-         "lawyerName": "David Robert Fox"
-        }
-       ]
-      },
-      {
-       "probability": 0.2275,
-       "label": "Dickey argues for RNC; a non-pool advocate (e.g., Danielle Lang) argues for respondents",
+       "probability": 0.98,
+       "label": "Dickey argues for RNC; respondents' arguer is not a pool lawyer",
        "events": [
         {
          "type": "scotus_argument",
@@ -5915,34 +5779,12 @@
        ]
       },
       {
-       "probability": 0.208,
-       "label": "Another Consovoy McCarthy attorney argues for RNC; Waxman argues for respondents",
-       "events": [
-        {
-         "type": "scotus_argument",
-         "side": null,
-         "lawyerName": "Seth P. Waxman"
-        }
-       ]
-      },
-      {
-       "probability": 0.0195,
-       "label": "Another Consovoy McCarthy attorney argues for RNC; Fox argues for respondents",
-       "events": [
-        {
-         "type": "scotus_argument",
-         "side": null,
-         "lawyerName": "David Robert Fox"
-        }
-       ]
-      },
-      {
-       "probability": 0.4225,
-       "label": "No pool lawyer argues (another RNC advocate; a non-pool respondents' advocate)",
+       "probability": 0.02,
+       "label": "Another advocate argues for RNC",
        "events": []
       }
      ],
-     "sourceUrl": "https://www.supremecourt.gov/DocketPDF/24/24-1260/396373/20260217111638063_FINAL%202026.02.16%20Joint%20Mot%20RN.pdf"
+     "sourceUrl": "https://www.supremecourt.gov/oral_arguments/argument_calendars.aspx"
     },
     {
      "label": "Supreme Court decision on the merits (argued Dec 8, 2026)",

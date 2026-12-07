@@ -82,3 +82,24 @@ A second adversarial check of the model against these outlooks led to these data
 - United States v. Thao: the 6% chance of no verdict in the window is an explicit outcome, so the post-verdict pace applies after the window.
 - United States v. Earnest: Rozier's plea before trial no longer ends the case (Laster's trial goes on).
 - United States v. Heppner: rates divided by the expected open weeks (filings 0.28/0.35 → 0.18/0.20, rulings 0.1/0.05 → 0.064/0.03 per week).
+
+### Pre-draft update (Dec 6, 2026)
+
+Court news from Nov 14 to Dec 6, 2026, each item checked against its source, then
+a second review of the edits. Changed outlooks have `asOf` 2026-12-06:
+
+- Google ad tech MDL: the Daily Mail/Gannett trial moved to Oct 25, 2027 (Nov 19 order), so the April verdict is out of season; stay ruling 0.15; settlement 0.08 → 0.05.
+- United States v. Huawei: convicted on 10 of 12 counts on Nov 24 (before the season); sentencing Sept 14, 2027. Verdict milestone removed; post-conviction docket pace; Rule 29/33 ruling 0.45.
+- United States v. Clase: the jury reported an impasse on Dec 3 and resumes Dec 7. Verdict or mistrial Dec 7–14 (conviction 0.60, acquittal 0.08, hung 0.32); a retrial verdict in season 0.11.
+- United States v. Thao: deliberations began Dec 3. Verdict Dec 7–23; the deferred motion to dismiss joins the post-verdict ruling (granted 0.22); mid-trial plea removed.
+- United States v. Chu: the suppression motion was decided Nov 20 (before the season). Plea 0.25; Jan 25 trial verdict 0.38.
+- United States v. Earnest: Laster pleaded guilty Dec 2. Rozier is the only defendant left (trial Feb 8, 2027; plea 0.20).
+- United States v. Banks: release was conditionally granted Dec 1. The bail milestone is now a ruling on the final bond package.
+- KalshiEX v. Martin: the Fourth Circuit affirmed on Nov 18 (before the season). Only a rehearing ruling remains (petition due Dec 16).
+- Apple v. Liu: the motion to dismiss was withdrawn Nov 27 and an amended complaint was filed Dec 1. There are now separate milestones for a defense motion to dismiss and for Apple's motion against the counterclaims.
+- Supreme Court hearing lists: in Grand, Roper (not in the pool) argues for the United States; in RNC v. Mi Familia Vota, Dickey argues for the RNC and Lang (not in the pool) for all respondents. Apple v. Epic: the SG moved for divided argument (0.58 → 0.80).
+- D.C. Circuit: FTC v. Meta argued Jan 19, 2027 (decision 0.45); United States v. Google argued Jan 28, 2027 (decision 0.42).
+- NVIDIA: preliminary approval hearing noticed for Feb 4, 2027; final approval in season 0.05. FTC v. Live Nation: motion to strike defenses (ruling 0.65). NYT v. Microsoft: the grounding/output motion was filed Nov 25 (ruling 0.42).
+- Stage text refreshed for Verges (now before Judge Mitchell) and FTC v. Uber (Nov 16 ruling on affirmative defenses).
+
+Draft ranks in `1-lawyers.csv` were re-exported after these changes.

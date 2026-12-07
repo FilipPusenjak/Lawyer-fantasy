@@ -23,7 +23,7 @@ import {
   weekScores,
   weekScoring,
 } from "@/db/schema";
-import { computeLawyerPoints, round2, type LawyerPoints, type ScoringEventInput } from "@/lib/scoring";
+import { computeLawyerPoints, round2, type AppearanceInput, type LawyerPoints, type ScoringEventInput } from "@/lib/scoring";
 import { parseLeagueSettings, scoringSchema, totalSeasonWeeks, type LeagueSettings, type ScoringSettings } from "@/lib/settings";
 import { weekOfDate } from "@/lib/time";
 import { effectiveStarters, loadLeagueLineups, type LineupRow } from "./lineups";
@@ -47,6 +47,10 @@ export type Scoreboard = {
   /** Live computation (all weeks) — includes per-event lines for lawyer pages. */
   live: Map<string, LawyerPoints>;
   lawyers: Map<string, PoolLawyer>;
+  /** The pool's lawyers and firms, approved events and case appearances, as loaded (shared: don't mutate). */
+  poolLawyers: readonly PoolLawyer[];
+  events: readonly ScoringEventInput[];
+  appearances: readonly AppearanceInput[];
   lawyerWeek(lawyerId: string, week: number): number;
   lawyerTotal(lawyerId: string): number;
   starters(teamId: string, week: number): (string | null)[];
@@ -164,6 +168,9 @@ export async function buildScoreboard(db: DbOrTx, leagueId: string): Promise<Sco
     finalizedWeeks,
     live,
     lawyers: new Map(poolLawyers.map((l) => [l.id, l])),
+    poolLawyers,
+    events,
+    appearances,
     lawyerWeek,
     lawyerTotal,
     starters,

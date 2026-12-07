@@ -6,11 +6,22 @@ import { teams, type Matchup } from "@/db/schema";
 import { buttonClass, Card, cx, EmptyState, LinkButton, Notice, Page, PageHeader } from "@/components/ui";
 import { currentWeek } from "@/lib/time";
 import { getLeagueContext } from "@/server/league-context";
+import { getLeagueOdds } from "@/server/odds";
 import { leagueClock } from "@/server/services/lineups";
 import { currentPeriod, listPeriods, playoffRoundTotal } from "@/server/services/results";
 import { getScoreboard } from "@/server/services/scores";
-import { getLeagueMatchups } from "@/server/services/standings";
-import { leadingSide, matchupPhase, matchupScores, PhaseBadge, ScoreLine, weekRangeDates } from "./matchup-view";
+import { getLeagueMatchupsCached } from "@/server/services/standings";
+import {
+  ChanceSlot,
+  leadingSide,
+  matchupPhase,
+  matchupScores,
+  OddsFootnote,
+  PhaseBadge,
+  ScoreLine,
+  TieChance,
+  weekRangeDates,
+} from "./matchup-view";
 import { PeriodPicker } from "./period-picker";
 
 export const metadata: Metadata = { title: "Matchups" };
@@ -22,7 +33,7 @@ export default async function MatchupsPage({ params, searchParams }: PageProps<"
   const base = `/leagues/${leagueId}`;
 
   const [all, teamRows] = await Promise.all([
-    getLeagueMatchups(db, leagueId),
+    getLeagueMatchupsCached(leagueId),
     db.select({ id: teams.id, name: teams.name }).from(teams).where(eq(teams.leagueId, leagueId)),
   ]);
 
@@ -46,9 +57,6 @@ export default async function MatchupsPage({ params, searchParams }: PageProps<"
   const prev = periods[idx - 1];
   const next = periods[idx + 1];
 
-  const sb = await getScoreboard(leagueId);
-  const teamIds = teamRows.map((t) => t.id);
-  const names = new Map(teamRows.map((t) => [t.id, t.name]));
   const myId = ctx.team?.id ?? null;
   const isMine = (m: Matchup) => myId !== null && (m.teamAId === myId || m.teamBId === myId);
 
@@ -56,6 +64,14 @@ export default async function MatchupsPage({ params, searchParams }: PageProps<"
     .filter((m) => m.period === selected.period)
     .sort((a, b) => Number(isMine(b)) - Number(isMine(a)) || (a.bracketSlot ?? 0) - (b.bracketSlot ?? 0));
   const waitingOnFinal = inPeriod.some((m) => matchupPhase(m, week) === "awaiting");
+  // Win chances only for live and upcoming matchups; browsing a past period starts nothing. Not awaited: they stream in.
+  const withChances = inPeriod.filter((m) => !m.isBye && ["live", "upcoming"].includes(matchupPhase(m, week)));
+  const inSeason = ctx.league.status === "in_season" || ctx.league.status === "playoffs";
+  const oddsP = inSeason && withChances.length > 0 ? getLeagueOdds(leagueId) : null;
+
+  const sb = await getScoreboard(leagueId);
+  const teamIds = teamRows.map((t) => t.id);
+  const names = new Map(teamRows.map((t) => [t.id, t.name]));
 
   return (
     <Page className="space-y-4">
@@ -105,6 +121,7 @@ export default async function MatchupsPage({ params, searchParams }: PageProps<"
           const lead = leadingSide(m, s);
           const mine = isMine(m);
           const phase = matchupPhase(m, week);
+          const chances = oddsP && withChances.includes(m) ? oddsP : null;
           return (
             <Link key={m.id} href={`${base}/matchups/${m.id}`} className="block active:scale-[0.99]">
               <Card className={cx(mine && "border-brand")}>
@@ -112,6 +129,7 @@ export default async function MatchupsPage({ params, searchParams }: PageProps<"
                   <div className="flex items-center gap-2">
                     <PhaseBadge phase={phase} />
                     {mine ? <span className="text-xs font-semibold uppercase tracking-wide text-brand">Your matchup</span> : null}
+                    {chances ? <TieChance oddsP={chances} m={m} phase={phase} /> : null}
                   </div>
                   <span className="text-sm font-semibold text-brand">Details ›</span>
                 </div>
@@ -121,6 +139,7 @@ export default async function MatchupsPage({ params, searchParams }: PageProps<"
                   score={s.scoreA}
                   leading={lead === "A"}
                   isMine={m.teamAId === myId}
+                  chance={chances ? <ChanceSlot oddsP={chances} m={m} phase={phase} side="a" /> : undefined}
                 />
                 {m.isBye ? (
                   <ScoreLine name="Bye" sub="Moves on to the next round" seed={null} score={null} leading={false} />
@@ -131,9 +150,16 @@ export default async function MatchupsPage({ params, searchParams }: PageProps<"
                     score={s.scoreB}
                     leading={lead === "B"}
                     isMine={m.teamBId === myId}
+                    chance={chances ? <ChanceSlot oddsP={chances} m={m} phase={phase} side="b" /> : undefined}
                   />
                 ) : (
-                  <ScoreLine name="League median" sub="Beat the middle score to win" score={s.scoreB} leading={lead === "B"} />
+                  <ScoreLine
+                    name="League median"
+                    sub="Beat the middle score to win"
+                    score={s.scoreB}
+                    leading={lead === "B"}
+                    chance={chances ? <ChanceSlot oddsP={chances} m={m} phase={phase} side="b" /> : undefined}
+                  />
                 )}
               </Card>
             </Link>
@@ -149,6 +175,8 @@ export default async function MatchupsPage({ params, searchParams }: PageProps<"
           Standings &amp; bracket ›
         </LinkButton>
       </div>
+      {/* Last on the page, so nothing below it moves when it streams in. */}
+      {oddsP ? <OddsFootnote oddsP={oddsP} shown={withChances.map((m) => ({ m, phase: matchupPhase(m, week) }))} /> : null}
     </Page>
   );
 }

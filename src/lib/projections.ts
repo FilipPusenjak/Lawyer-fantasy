@@ -70,6 +70,7 @@
 import {
   activityRates,
   endShare,
+  isObservableOutcome,
   milestoneOutcomePoints,
   milestoneTiming,
   milestoneValue,
@@ -269,6 +270,94 @@ export type CaseRates = {
   events: number;
 };
 
+/**
+ * One live (unresolved) milestone of a researched case, with its timing as the
+ * projection uses it. Weeks are counted from the season start.
+ */
+export type ModelMilestone = {
+  caseId: string;
+  /** Index in the outlook's `milestones`. */
+  index: number;
+  /** Chance it happens in a week from `from` up to (not including) the target week (> 0 only when from < target). */
+  before: number;
+  /** [week, chance it happens that week] for the target week through the last week, ascending. */
+  weeks: [week: number, p: number][];
+  /** The target week's chance by day (7 entries, index 0 = the week's first day); sums to its `weeks` entry. */
+  targetDays: number[];
+  /** Chance it already happened, unseen, before `from` (see milestoneTiming). */
+  happenedUnseen: number;
+  terminal: boolean;
+  /** In outlook order. `observable` = it would leave an approved event behind (any event but verdict_loss). */
+  outcomes: { probability: number; endsCase: boolean; observable: boolean }[];
+};
+
+export type ModelCase = {
+  caseId: string;
+  caseType: CaseType;
+  active: boolean;
+  /** Null for a case without a researched outlook, or a closed case (projected at typical rates or not at all). */
+  outlook: null | {
+    /** Approved events show the case has ended: nothing about it is projected. */
+    ended: boolean;
+    activity: ActivityRates;
+    /** Docket pace after the phase (activityAfter) milestone, if the outlook has one. */
+    afterActivity: ActivityRates | null;
+    /** Outlook index of the activityAfter milestone. */
+    phaseIndex: number | null;
+    /** An approved event resolved the phase milestone. */
+    phaseResolved: boolean;
+    /** Every live milestone, in outlook order ([] once the case has ended). */
+    milestones: ModelMilestone[];
+    /** Outlook indices of the live milestones that can end the case (endShare > 0). */
+    enders: number[];
+    /** [week, chance the case is open at the start of it], target week onward. */
+    survival: [week: number, p: number][];
+    /** [week, chance the phase milestone happened before it], target week onward (empty without one). */
+    after: [week: number, p: number][];
+  };
+};
+
+/** A lawyer's or firm's expectation for one week (unrounded): points = base + sched. */
+export type ModelPlayerWeek = {
+  points: number;
+  /** Docket part: blended own history and prior. */
+  base: number;
+  /** Expected points from scheduled milestones. */
+  sched: number;
+};
+
+export type ModelPlayer = {
+  id: string;
+  kind: "lawyer" | "firm";
+  /** Points per event relative to an individual: firmMultiplier for firms, 1 for lawyers. */
+  k: number;
+  /**
+   * Active case sides that score for them. An individual has one per case (the side of their first
+   * appearance); a firm one per distinct case side of the firm and its lawyers, so each event counts once.
+   */
+  units: { caseId: string; side: Side }[];
+  /** Milestones that can credit them, with the points each outcome would give them (multiplier included). */
+  credits: { caseId: string; index: number; outcomePoints: number[] }[];
+  /** Target week through the last week. */
+  weekly: Map<number, ModelPlayerWeek>;
+};
+
+/** What projectPool computed along the way, for consumers that need more than the rounded result (win chances). */
+export type ProjectionModel = {
+  /** The projected week. */
+  target: number;
+  /** First week not known to be over (milestone timing conditions on weeks before it). */
+  from: number;
+  /** Last projected week (at least the target week). */
+  lastWeek: number;
+  /** Typical points per individual case side per week by case type (pool history shrunk toward the default). */
+  typical: Record<CaseType, CaseRates>;
+  /** Every case of the input. */
+  cases: Map<string, ModelCase>;
+  /** Every lawyer and firm of the input. */
+  players: Map<string, ModelPlayer>;
+};
+
 // ---------------------------------------------------------------------------
 // Week helpers
 // ---------------------------------------------------------------------------
@@ -410,8 +499,67 @@ function clamp(n: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, n));
 }
 
+/** Just the rates (an outlook's activity also carries its basis text). */
+function docketRates(a: ActivityRates): ActivityRates {
+  return { filingsPerWeek: a.filingsPerWeek, rulingsPerWeek: a.rulingsPerWeek, grantRate: a.grantRate };
+}
+
+function modelMilestone(
+  lm: { caseId: string; index: number; m: Milestone; probs: Map<number, number>; happenedUnseen: number; targetDays: number[] },
+  from: number,
+  target: number,
+): ModelMilestone {
+  let before = 0;
+  for (let w = from; w < target; w++) before += lm.probs.get(w) ?? 0;
+  return {
+    caseId: lm.caseId,
+    index: lm.index,
+    before,
+    weeks: [...lm.probs.entries()].filter(([w]) => w >= target).sort((a, b) => a[0] - b[0]),
+    targetDays: lm.targetDays,
+    happenedUnseen: lm.happenedUnseen,
+    terminal: lm.m.terminal,
+    outcomes: lm.m.outcomes.map((o) => ({
+      probability: o.probability,
+      endsCase: o.endsCase === true,
+      observable: isObservableOutcome(o),
+    })),
+  };
+}
+
+const compareStrings = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const sortById = <T extends { id: string }>(xs: readonly T[]): T[] => [...xs].sort((a, b) => compareStrings(a.id, b.id));
+
+/**
+ * The same input with every list in one canonical order: lawyers, cases and
+ * events by id, appearances by case, lawyer and side. Projections then never
+ * depend on the order rows come back from the database (float sums, which of
+ * two same-day events resolves a milestone first, and the side an individual
+ * who appears on both sides of a case is projected on). Nothing else changes.
+ */
+export function canonicalProjectionInput(raw: ProjectionInput): ProjectionInput {
+  return {
+    ...raw,
+    lawyers: sortById(raw.lawyers),
+    cases: sortById(raw.cases),
+    appearances: [...raw.appearances].sort(
+      (a, b) => compareStrings(a.caseId, b.caseId) || compareStrings(a.lawyerId, b.lawyerId) || compareStrings(a.side, b.side),
+    ),
+    events: sortById(raw.events),
+  };
+}
+
 /** Project every lawyer and firm in `input.lawyers`. */
 export function projectPool(input: ProjectionInput): ProjectionResult {
+  return buildProjectionModel(input).result;
+}
+
+/**
+ * projectPool's result plus the model behind it: per-case milestone timing,
+ * survival and phase, each player's scoring units and milestone credits, and
+ * each player's unrounded weekly expectation. The result is exactly projectPool's.
+ */
+export function buildProjectionModel(input: ProjectionInput): { result: ProjectionResult; model: ProjectionModel } {
   const opts: ProjectionOptions = { ...DEFAULT_PROJECTION_OPTIONS, ...(input.options ?? {}) };
   const { scoring, seasonStart } = input;
   const L = Math.max(1, Math.floor(opts.lookbackWeeks));
@@ -587,7 +735,7 @@ export function projectPool(input: ProjectionInput): ProjectionResult {
   for (let w = target; w <= lastWeek; w++) seasonWeeks.push(w);
   const inSeason = (w: number) => remainingWeeks > 0 && w <= target + remainingWeeks - 1;
 
-  type LiveMilestone = { caseId: string; m: Milestone; probs: Map<number, number>; happenedUnseen: number };
+  type LiveMilestone = { caseId: string; index: number; m: Milestone; probs: Map<number, number>; happenedUnseen: number; targetDays: number[] };
   type CaseOutlookState = {
     outlook: CaseOutlook;
     ended: boolean;
@@ -609,9 +757,11 @@ export function projectPool(input: ProjectionInput): ProjectionResult {
     else eventsByCase.set(e.caseId, [e]);
   }
   const outlookState = new Map<string, CaseOutlookState>();
+  const modelCases = new Map<string, ModelCase>();
   /** Approved events that resolved a milestone: one-off outcomes, kept out of own-history rates. */
   const milestoneEvents = new Set<string>();
   for (const c of input.cases) {
+    modelCases.set(c.id, { caseId: c.id, caseType: c.caseType, active: c.status === "active", outlook: null });
     if (c.status !== "active" || !c.outlook) continue;
     const { resolved, resolvedOn, ended, consumed } = resolveMilestones(c.outlook, eventsByCase.get(c.id) ?? [], seasonStart);
     for (const id of consumed) milestoneEvents.add(id);
@@ -619,7 +769,8 @@ export function projectPool(input: ProjectionInput): ProjectionResult {
     const liveByIndex = new Map<number, LiveMilestone>();
     c.outlook.milestones.forEach((m, i) => {
       if (resolved.has(i)) return;
-      const lm = { caseId: c.id, m, ...milestoneTiming(m, seasonStart, from, lastWeek) };
+      const { probs, happenedUnseen, days } = milestoneTiming(m, seasonStart, from, lastWeek, { dayWeek: target });
+      const lm: LiveMilestone = { caseId: c.id, index: i, m, probs, happenedUnseen, targetDays: days! };
       live.push(lm);
       liveByIndex.set(i, lm);
     });
@@ -634,7 +785,7 @@ export function projectPool(input: ProjectionInput): ProjectionResult {
       let unobs = 0;
       let ending = 0;
       for (const o of m.outcomes) {
-        if (o.events.some((e) => e.type !== "verdict_loss")) continue;
+        if (isObservableOutcome(o)) continue;
         unobs += o.probability;
         if (o.endsCase) ending += o.probability;
       }
@@ -661,16 +812,28 @@ export function projectPool(input: ProjectionInput): ProjectionResult {
     // A case that has ended has nothing left: terminal means nothing comes after it (post-trial motions
     // belong after a non-terminal verdict, whose acquittal outcome is what ends the case).
     const phaseResolvedOn = phase >= 0 && resolved.has(phase) ? (resolvedOn.get(phase) ?? null) : null;
+    const afterActivity = phase >= 0 ? (c.outlook.milestones[phase].activityAfter ?? null) : null;
     outlookState.set(c.id, {
       outlook: c.outlook,
       ended,
       milestones: ended ? [] : live,
       survival,
-      afterActivity: phase >= 0 ? (c.outlook.milestones[phase].activityAfter ?? null) : null,
+      afterActivity,
       after,
       phaseResolvedWeek: phaseResolvedOn ? weekOf(phaseResolvedOn) : null,
       phaseResolvedOn,
     });
+    modelCases.get(c.id)!.outlook = {
+      ended,
+      activity: docketRates(c.outlook.activity),
+      afterActivity: afterActivity && docketRates(afterActivity),
+      phaseIndex: phase >= 0 ? phase : null,
+      phaseResolved: phase >= 0 && resolved.has(phase),
+      milestones: ended ? [] : live.map((lm) => modelMilestone(lm, from, target)),
+      enders: ended ? [] : enders.map((e) => e.x.index),
+      survival: [...survival.entries()],
+      after: [...after.entries()],
+    };
   }
 
   /** Milestones that can credit each lawyer/firm, with the value to them if they happen. */
@@ -708,7 +871,14 @@ export function projectPool(input: ProjectionInput): ProjectionResult {
       }
     }
   }
-  type ScoredMilestone = { probs: Map<number, number>; points: number; scoreChance: number; outcomes: OutcomePoints[] };
+  type ScoredMilestone = {
+    caseId: string;
+    index: number;
+    probs: Map<number, number>;
+    points: number;
+    scoreChance: number;
+    outcomes: OutcomePoints[];
+  };
   const milestonesFor = (l: ProjectionLawyer): ScoredMilestone[] => {
     const byCase = sidesOn.get(l.id)!;
     const caseIds = new Set<string>([...byCase.keys(), ...(lawyerSpecific.get(l.id) ?? [])]);
@@ -721,7 +891,14 @@ export function projectPool(input: ProjectionInput): ProjectionResult {
       for (const lm of st.milestones) {
         const v = milestoneValue(lm.m, t, scoring);
         if (v.points !== 0 || v.scoreChance > 0)
-          out.push({ probs: lm.probs, points: v.points, scoreChance: v.scoreChance, outcomes: milestoneOutcomePoints(lm.m, t, scoring) });
+          out.push({
+            caseId,
+            index: lm.index,
+            probs: lm.probs,
+            points: v.points,
+            scoreChance: v.scoreChance,
+            outcomes: milestoneOutcomePoints(lm.m, t, scoring),
+          });
       }
     }
     return out;
@@ -753,6 +930,7 @@ export function projectPool(input: ProjectionInput): ProjectionResult {
   const decay = (w: number) => Math.pow(0.5, (H - w) / opts.halfLifeWeeks);
 
   const projections = new Map<string, LawyerProjection>();
+  const players = new Map<string, ModelPlayer>();
   for (const l of input.lawyers) {
     const units = [...unitsById.get(l.id)!.values()].filter((u) => u.active);
     const activeCases = new Set(units.map((u) => u.caseId)).size;
@@ -867,7 +1045,7 @@ export function projectPool(input: ProjectionInput): ProjectionResult {
 
     // Weekly expectation: blended base (own history scaled by the expected pace) + scheduled events.
     const scheduled = activeCases > 0 || lawyerSpecific.has(l.id) ? milestonesFor(l) : [];
-    const expectedAt = (w: number): { points: number; scheduledPoints: number; events: number } => {
+    const expectedAt = (w: number): { points: number; base: number; scheduledPoints: number; events: number } => {
       const p = priorAt(w);
       const base = activeCases > 0 ? ownWeight * (ownRate ?? 0) * ownScale(p) + (1 - ownWeight) * p.rate : 0;
       let sched = 0;
@@ -877,17 +1055,18 @@ export function projectPool(input: ProjectionInput): ProjectionResult {
         sched += pw * m.points;
         schedEvents += pw * m.scoreChance;
       }
-      return { points: base + sched, scheduledPoints: sched, events: (activeCases > 0 ? p.events : 0) + schedEvents };
+      return { points: base + sched, base, scheduledPoints: sched, events: (activeCases > 0 ? p.events : 0) + schedEvents };
     };
 
     const atTarget = expectedAt(target);
     const projected = round2(atTarget.points);
+    const expected = new Map(seasonWeeks.map((w) => [w, w === target ? atTarget : expectedAt(w)]));
     let rest = 0;
     let scheduledPoints = 0;
     if (remainingWeeks > 0) {
       for (const w of seasonWeeks) {
         if (!inSeason(w)) continue;
-        const e = w === target ? atTarget : expectedAt(w);
+        const e = expected.get(w)!;
         rest += round2(e.points);
         scheduledPoints += e.scheduledPoints;
       }
@@ -930,9 +1109,20 @@ export function projectPool(input: ProjectionInput): ProjectionResult {
         scheduledPoints: round2(scheduledPoints),
       },
     });
+    players.set(l.id, {
+      id: l.id,
+      kind: l.kind,
+      k,
+      units: units.map((u) => ({ caseId: u.caseId, side: u.side })),
+      credits: scheduled.map((m) => ({ caseId: m.caseId, index: m.index, outcomePoints: m.outcomes.map((o) => o.points) })),
+      weekly: new Map([...expected].map(([w, e]) => [w, { points: e.points, base: e.base, sched: e.scheduledPoints }])),
+    });
   }
 
-  return { historyThroughWeek: H, lookbackWeeks: L, remainingWeeks, poolHasHistory, projections };
+  return {
+    result: { historyThroughWeek: H, lookbackWeeks: L, remainingWeeks, poolHasHistory, projections },
+    model: { target, from, lastWeek, typical: Object.fromEntries(typeRate) as Record<CaseType, CaseRates>, cases: modelCases, players },
+  };
 }
 
 // ---------------------------------------------------------------------------

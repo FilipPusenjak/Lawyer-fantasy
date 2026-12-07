@@ -3,6 +3,7 @@ import Link from "next/link";
 import { and, asc, count, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { drafts, teams, trades, users, type Matchup, type Team } from "@/db/schema";
+import type { ReactNode } from "react";
 import { Badge, Card, CardTitle, cx, EmptyState, LinkButton, ListRow, Page, Points } from "@/components/ui";
 import { fmtRecord, plural } from "@/lib/format";
 import { leagueMedianFor } from "@/lib/schedule";
@@ -17,13 +18,14 @@ import {
   weekStartDate,
 } from "@/lib/time";
 import { getLeagueContext, type LeagueContext } from "@/server/league-context";
+import { getLeagueOdds } from "@/server/odds";
 import { countPendingByOrigin } from "@/server/services/events";
 import { leagueClock } from "@/server/services/lineups";
 import { matchupPhase, MATCHUP_PHASE_LABELS, periodTitle, playoffRoundTotal, seasonLength } from "@/server/services/results";
 import { getScoreboard } from "@/server/services/scores";
-import { getLeagueMatchups, getStandings, teamMatchupInPeriod, type StandingWithTeam } from "@/server/services/standings";
+import { getLeagueMatchupsCached, getStandings, teamMatchupInPeriod, type StandingWithTeam } from "@/server/services/standings";
 import { LEAGUE_STATUS_LABELS, pickHomePeriod } from "@/app/leagues/new/league-rules";
-import { PHASE_TONES } from "./matchups/matchup-view";
+import { ChanceSlot, PHASE_TONES, TieChance } from "./matchups/matchup-view";
 import { ActivityList, loadActivity, type ActivityItem } from "./activity/activity-list";
 import { inviteUrl } from "./more/invite-url";
 import { ShareInvite } from "./more/share-invite";
@@ -71,7 +73,7 @@ type SeasonData = {
 };
 
 async function loadSeason(ctx: LeagueContext): Promise<SeasonData> {
-  const [allMatchups, standings] = await Promise.all([getLeagueMatchups(db, ctx.league.id), getStandings(db, ctx.league.id)]);
+  const [allMatchups, standings] = await Promise.all([getLeagueMatchupsCached(ctx.league.id), getStandings(db, ctx.league.id)]);
   const totalRounds = playoffRoundTotal(ctx.settings.schedule, standings.length, allMatchups);
   return { allMatchups, standings, totalRounds, totalWeeks: seasonLength(ctx.settings.schedule, totalRounds) };
 }
@@ -355,6 +357,11 @@ async function MatchupCard({
   const iAmA = m.teamAId === myTeam.id;
   const oppId = iAmA ? m.teamBId : m.teamAId;
   const opponent = oppId ? teamsById.get(oppId) : undefined;
+  // Same phase vocabulary as the matchups pages: Upcoming / Live / Awaiting final / Final.
+  const phase = matchupPhase(m, week);
+  // Win chances only while the matchup is live or upcoming. Not awaited: they stream in.
+  const inSeason = league.status === "in_season" || league.status === "playoffs";
+  const oddsP = inSeason && (phase === "live" || phase === "upcoming") ? getLeagueOdds(league.id) : null;
 
   let myScore: number;
   let oppScore: number | null;
@@ -375,8 +382,6 @@ async function MatchupCard({
 
   const dates = `${formatShortDate(weekStartDate(m.weekStart, league.seasonStart))} – ${formatShortDate(weekEndDate(m.weekEnd, league.seasonStart))}`;
 
-  // Same phase vocabulary as the matchups pages: Upcoming / Live / Awaiting final / Final.
-  const phase = matchupPhase(m, week);
   let stateText: string = MATCHUP_PHASE_LABELS[phase];
   let stateTone: "neutral" | "pos" | "neg" | "brand" | "accent" | "warn" = PHASE_TONES[phase];
   let hint: string | null = null;
@@ -411,13 +416,20 @@ async function MatchupCard({
           {periodTitle(m, totalRounds)}
         </CardTitle>
         <div className="space-y-2">
-          <ScoreRow name={myTeam.name} sub="You" score={myScore} leading={myLeads} />
+          <ScoreRow
+            name={myTeam.name}
+            sub="You"
+            score={myScore}
+            leading={myLeads}
+            chance={oddsP ? <ChanceSlot oddsP={oddsP} m={m} phase={phase} side={iAmA ? "a" : "b"} /> : undefined}
+          />
           {m.isBye ? null : (
             <ScoreRow
               name={oppName}
               sub={m.isMedian || !oppId ? "Beat the middle score to win" : undefined}
               score={oppScore ?? 0}
               leading={oppLeads}
+              chance={oddsP ? <ChanceSlot oddsP={oddsP} m={m} phase={phase} side={iAmA ? "b" : "a"} /> : undefined}
             />
           )}
         </div>
@@ -425,7 +437,10 @@ async function MatchupCard({
           <Badge tone={stateTone} className="min-w-0">
             <span className="truncate">{stateText}</span>
           </Badge>
-          <span className="shrink-0 whitespace-nowrap text-muted">{dates}</span>
+          <span className="shrink-0 whitespace-nowrap text-muted">
+            {oddsP ? <TieChance oddsP={oddsP} m={m} phase={phase} after=" · " /> : null}
+            {dates}
+          </span>
         </div>
         {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
       </Card>
@@ -433,14 +448,30 @@ async function MatchupCard({
   );
 }
 
-function ScoreRow({ name, sub, score, leading }: { name: string; sub?: string; score: number; leading: boolean }) {
+function ScoreRow({
+  name,
+  sub,
+  score,
+  leading,
+  chance,
+}: {
+  name: string;
+  sub?: string;
+  score: number;
+  leading: boolean;
+  /** A ChanceSlot, shown before the score. */
+  chance?: ReactNode;
+}) {
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">
         <p className={cx("truncate", leading ? "font-bold" : "font-semibold")}>{name}</p>
         {sub ? <p className="truncate text-xs text-muted">{sub}</p> : null}
       </div>
-      <Points value={score} className={cx("text-2xl", leading ? "font-extrabold" : "font-semibold text-muted")} />
+      <div className="flex shrink-0 items-center gap-3">
+        {chance}
+        <Points value={score} className={cx("min-w-16 text-right text-2xl", leading ? "font-extrabold" : "font-semibold text-muted")} />
+      </div>
     </div>
   );
 }

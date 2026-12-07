@@ -102,6 +102,30 @@ describe("outlook timing", () => {
     });
     expect(milestoneTiming(decision, SEASON, 3, 26).happenedUnseen).toBe(0);
   });
+
+  it("splits one week's mass by day on request (renormalized like the weeks)", () => {
+    const m = milestone({ windowStart: "2026-12-02", windowEnd: "2026-12-15", probability: 0.7 }); // Wed of week 1 → Tue of week 3
+    expect(milestoneTiming(m, SEASON, 1, 26)).not.toHaveProperty("days");
+    const perDay = 0.7 / 14;
+    const w1 = milestoneTiming(m, SEASON, 1, 26, { dayWeek: 1 });
+    expect(w1.days).toEqual([0, 0, perDay, perDay, perDay, perDay, perDay]);
+    expect(w1.probs.get(1)).toBeCloseTo(5 * perDay, 12);
+    const w3 = milestoneTiming(m, SEASON, 1, 26, { dayWeek: 3 });
+    expect(w3.days).toEqual([perDay, perDay, 0, 0, 0, 0, 0]);
+    // Conditioning on week 1 being over renormalizes the days too, and they still add up to the week.
+    const later = milestoneTiming(m, SEASON, 2, 26, { dayWeek: 2 });
+    const renorm = perDay / (1 - 5 * perDay);
+    expect(later.days).toEqual(Array.from({ length: 7 }, () => expect.closeTo(renorm, 12)));
+    expect(later.days!.reduce((a, b) => a + b, 0)).toBeCloseTo(later.probs.get(2)!, 12);
+    // Weeks outside firstWeek..lastWeek (or the window) have no mass.
+    expect(milestoneTiming(m, SEASON, 2, 26, { dayWeek: 1 }).days).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(milestoneTiming(m, SEASON, 1, 2, { dayWeek: 3 }).days).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(milestoneTiming(m, SEASON, 1, 26, { dayWeek: 9 }).days).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(milestoneTiming({ ...m, probability: 0 }, SEASON, 1, 26, { dayWeek: 1 }).days).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    // The weeks themselves don't change.
+    expect(later.probs).toEqual(milestoneTiming(m, SEASON, 2, 26).probs);
+    expect(later.happenedUnseen).toBe(milestoneTiming(m, SEASON, 2, 26).happenedUnseen);
+  });
 });
 
 describe("resolving milestones from approved events", () => {

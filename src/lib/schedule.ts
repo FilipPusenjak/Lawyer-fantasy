@@ -59,7 +59,10 @@ export function regularSeasonSchedule(teamIds: string[], s: ScheduleSettings): P
 }
 
 /** Week range of a playoff round (1-based round). */
-export function playoffRoundWeeks(round: number, s: ScheduleSettings): { weekStart: number; weekEnd: number; period: number } {
+export function playoffRoundWeeks(
+  round: number,
+  s: Pick<ScheduleSettings, "matchupWeeks" | "regularSeasonMatchups" | "playoffRoundWeeks">,
+): { weekStart: number; weekEnd: number; period: number } {
   const start = regularSeasonWeeks(s) + (round - 1) * s.playoffRoundWeeks + 1;
   return { weekStart: start, weekEnd: start + s.playoffRoundWeeks - 1, period: s.regularSeasonMatchups + round };
 }

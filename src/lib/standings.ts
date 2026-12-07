@@ -24,7 +24,8 @@ export type StandingRow = {
   rank: number;
 };
 
-function hash(s: string): number {
+/** 32-bit FNV-1a hash of a string (unsigned). Deterministic; used for coin-flip tiebreaks and seeds. */
+export function fnv1a32(s: string): number {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
@@ -113,7 +114,7 @@ export function computeStandings(teamIds: string[], matchups: StandingsMatchup[]
         (x, y) =>
           h2hPct(y.teamId, group) - h2hPct(x.teamId, group) ||
           x.pointsAgainst - y.pointsAgainst ||
-          hash(salt + x.teamId) - hash(salt + y.teamId),
+          fnv1a32(salt + x.teamId) - fnv1a32(salt + y.teamId),
       );
     }
     out.push(...group);

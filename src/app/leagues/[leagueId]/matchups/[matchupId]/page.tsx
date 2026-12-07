@@ -19,11 +19,22 @@ import {
   weekStartDate,
 } from "@/lib/time";
 import { getLeagueContext } from "@/server/league-context";
+import { getLeagueOdds } from "@/server/odds";
 import { leagueClock } from "@/server/services/lineups";
 import { periodTitle, playoffRoundTotal, weekState } from "@/server/services/results";
 import { getScoreboard, type Scoreboard } from "@/server/services/scores";
-import { getLeagueMatchups } from "@/server/services/standings";
-import { leadingSide, matchupPhase, matchupScores, PhaseBadge, ScoreLine, weekRangeDates, WeekStateBadge } from "../matchup-view";
+import { getLeagueMatchupsCached } from "@/server/services/standings";
+import {
+  leadingSide,
+  matchupPhase,
+  matchupScores,
+  OddsFootnote,
+  PhaseBadge,
+  ScoreLine,
+  weekRangeDates,
+  WeekStateBadge,
+  WinChanceBlock,
+} from "../matchup-view";
 
 export const metadata: Metadata = { title: "Matchup" };
 
@@ -44,18 +55,21 @@ export default async function MatchupDetailPage({ params }: PageProps<"/leagues/
   const clock = leagueClock({ seasonStart: league.seasonStart, settings });
   const week = currentWeek(now, clock);
   const today = todayIn(tz, now);
+  const phase = matchupPhase(m, week);
+  // Win chances only while the matchup is live or upcoming. Not awaited: they stream in.
+  const inSeason = league.status === "in_season" || league.status === "playoffs";
+  const oddsP = inSeason && !m.isBye && (phase === "live" || phase === "upcoming") ? getLeagueOdds(leagueId) : null;
 
   const [teamRows, sb, all] = await Promise.all([
     db.select({ id: teams.id, name: teams.name }).from(teams).where(eq(teams.leagueId, leagueId)),
     getScoreboard(leagueId),
     // Only playoff titles need the bracket (for the round name).
-    m.isPlayoff ? getLeagueMatchups(db, leagueId) : Promise.resolve([]),
+    m.isPlayoff ? getLeagueMatchupsCached(leagueId) : Promise.resolve([]),
   ]);
   const names = new Map(teamRows.map((t) => [t.id, t.name]));
   const s = matchupScores(m, sb, teamRows.map((t) => t.id));
   const lead = leadingSide(m, s);
   const myId = ctx.team?.id ?? null;
-  const phase = matchupPhase(m, week);
   const title = periodTitle(m, playoffRoundTotal(settings.schedule, teamRows.length, all));
   // "Set my lineup" only helps in my own matchup while one of its weeks can still change.
   const inMatchup = myId !== null && (m.teamAId === myId || m.teamBId === myId);
@@ -108,6 +122,15 @@ export default async function MatchupDetailPage({ params }: PageProps<"/leagues/
             leading={lead === "B"}
           />
         )}
+        {oddsP ? (
+          <WinChanceBlock
+            oddsP={oddsP}
+            m={m}
+            phase={phase}
+            nameA={names.get(m.teamAId) ?? "Team"}
+            nameB={m.teamBId ? (names.get(m.teamBId) ?? "Team") : "League median"}
+          />
+        ) : null}
         {m.final && !m.isBye && m.isMedian ? (
           <p className="mt-2 text-sm text-muted">
             {m.winnerTeamId ? "Beat the league median for a win." : s.scoreA === s.scoreB ? "Tied the league median." : "Fell short of the league median."}
@@ -164,6 +187,8 @@ export default async function MatchupDetailPage({ params }: PageProps<"/leagues/
           </LinkButton>
         </div>
       ) : null}
+      {/* Last on the page, so nothing below it moves when it streams in. */}
+      {oddsP ? <OddsFootnote oddsP={oddsP} shown={[{ m, phase }]} /> : null}
     </Page>
   );
 }

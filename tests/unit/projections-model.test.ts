@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { CaseOutlook, Milestone } from "@/lib/outlook";
 import {
+  buildProjectionModel,
   defaultCaseRates,
   projectionWeeks,
   projectPool,
@@ -350,6 +352,237 @@ describe("projectPool — ranges and determinism", () => {
       events: [...events].reverse(),
     });
     for (const l of lawyers) expect(b.projections.get(l.id)).toEqual(a.projections.get(l.id));
+  });
+});
+
+describe("buildProjectionModel", () => {
+  const perSide = (plaintiff: number, defendant: number) => ({ plaintiff, defendant });
+  const rates = { filingsPerWeek: perSide(1, 0.5), rulingsPerWeek: perSide(0.2, 0.1), grantRate: perSide(0.4, 0.6) };
+  const quiet = { filingsPerWeek: perSide(0, 0), rulingsPerWeek: perSide(0, 0), grantRate: perSide(0.5, 0.5) };
+  const outlook = (milestones: Milestone[], activity = quiet): CaseOutlook => ({
+    asOf: inWeek(-3),
+    stage: "",
+    activity: { ...activity, basis: "Docket pace from the last year." },
+    milestones,
+    sources: [],
+  });
+  /** Window from Monday of week `from` through Sunday of week `to`. */
+  const milestone = (from: number, to: number, p: Partial<Milestone> = {}): Milestone => ({
+    label: "Decision",
+    windowStart: inWeek(from, 0),
+    windowEnd: inWeek(to, 6),
+    probability: 0.8,
+    terminal: true,
+    outcomes: [
+      { probability: 0.7, label: "Reversed", events: [{ type: "appeal_won", side: "plaintiff", lawyerId: null }] },
+      { probability: 0.3, label: "Affirmed", events: [{ type: "appeal_won", side: "defendant", lawyerId: null }] },
+    ],
+    sourceUrl: null,
+    ...p,
+  });
+  const v = halfPpf.values;
+  const mult = halfPpf.firmMultiplier;
+  const bySide = (us: { caseId: string; side: string }[]) => [...us].sort((a, b) => `${a.caseId}|${a.side}`.localeCompare(`${b.caseId}|${b.side}`));
+
+  const argument = milestone(2, 2, {
+    label: "Argument",
+    windowStart: inWeek(2, 2),
+    windowEnd: inWeek(2, 2),
+    probability: 0.9,
+    terminal: false,
+    outcomes: [{ probability: 1, label: "Argued", events: [{ type: "scotus_argument", side: null, lawyerId: "c" }] }],
+  });
+  const trial = milestone(3, 3, {
+    label: "Trial",
+    probability: 0.5,
+    terminal: false,
+    outcomes: [
+      {
+        probability: 0.6,
+        label: "Conviction",
+        events: [
+          { type: "verdict_win", side: "plaintiff", lawyerId: null },
+          { type: "verdict_loss", side: "defendant", lawyerId: null },
+        ],
+      },
+      { probability: 0.3, label: "Acquittal", events: [{ type: "verdict_win", side: "defendant", lawyerId: null }], endsCase: true },
+      { probability: 0.1, label: "Mistrial", events: [] },
+    ],
+    activityAfter: quiet,
+  });
+  const lawyers = [firm("f"), lawyer("a", "trial", "f"), lawyer("b", "defense"), lawyer("c", "appellate", "f")];
+  const cases = [
+    kase("c1", { caseType: "appeal", outlook: outlook([milestone(2, 3), argument]) }),
+    kase("c2"),
+    kase("c3", { status: "closed", outlook: outlook([milestone(2, 3)]) }),
+    kase("c4", { caseType: "criminal", outlook: outlook([trial], rates) }),
+    kase("c5", { outlook: outlook([milestone(-1, 2)]) }),
+  ];
+  const appearances = [
+    app("a", "c1"),
+    app("f", "c1"),
+    app("b", "c1", "defendant"),
+    app("a", "c2"),
+    app("b", "c2", "defendant"),
+    app("b", "c2"), // b on both sides of c2: an individual keeps the side of the first appearance
+    app("c", "c2", "defendant"),
+    app("b", "c3"),
+    app("a", "c4"),
+    app("b", "c5", "defendant"),
+  ];
+  // An approved decision on c5 after its research date: the case has ended.
+  const events = [ev({ week: 0, caseId: "c5", type: "appeal_won", customPoints: null, side: "defendant" })];
+  const input = (p: Partial<ProjectionInput> = {}): ProjectionInput => ({
+    lawyers,
+    cases,
+    appearances,
+    events,
+    scoring: halfPpf,
+    seasonStart: SEASON_START,
+    historyThroughWeek: 0,
+    remainingWeeks: 5,
+    targetWeek: 1,
+    ...p,
+  });
+
+  it("units, k and milestone credits follow the documented crediting", () => {
+    const { model } = buildProjectionModel(input());
+    const a = model.players.get("a")!;
+    const b = model.players.get("b")!;
+    const c = model.players.get("c")!;
+    const f = model.players.get("f")!;
+    expect([a.kind, a.k, f.kind, f.k]).toEqual(["lawyer", 1, "firm", mult]);
+    expect(bySide(a.units)).toEqual([
+      { caseId: "c1", side: "plaintiff" },
+      { caseId: "c2", side: "plaintiff" },
+      { caseId: "c4", side: "plaintiff" },
+    ]);
+    // Closed cases are left out; one unit per case for an individual.
+    expect(bySide(b.units)).toEqual([
+      { caseId: "c1", side: "defendant" },
+      { caseId: "c2", side: "defendant" },
+      { caseId: "c5", side: "defendant" },
+    ]);
+    // A firm: each distinct case side of the firm and its lawyers (a, c), so each event counts once.
+    expect(bySide(f.units)).toEqual([
+      { caseId: "c1", side: "plaintiff" },
+      { caseId: "c2", side: "defendant" },
+      { caseId: "c2", side: "plaintiff" },
+      { caseId: "c4", side: "plaintiff" },
+    ]);
+    // Credits: points per outcome if the milestone happens; lawyer-specific events reach the lawyer and their firm.
+    const credits = (pl: typeof a) => [...pl.credits].sort((x, y) => `${x.caseId}${x.index}`.localeCompare(`${y.caseId}${y.index}`));
+    expect(credits(a)).toEqual([
+      { caseId: "c1", index: 0, outcomePoints: [v.appeal_won, 0] },
+      { caseId: "c4", index: 0, outcomePoints: [v.verdict_win, 0, 0] },
+    ]);
+    expect(credits(b)).toEqual([{ caseId: "c1", index: 0, outcomePoints: [0, v.appeal_won] }]); // c5 has ended
+    expect(credits(c)).toEqual([{ caseId: "c1", index: 1, outcomePoints: [v.scotus_argument] }]);
+    expect(credits(f)).toEqual([
+      { caseId: "c1", index: 0, outcomePoints: [v.appeal_won * mult, 0] },
+      { caseId: "c1", index: 1, outcomePoints: [v.scotus_argument * mult] },
+      { caseId: "c4", index: 0, outcomePoints: [v.verdict_win * mult, 0, 0] },
+    ]);
+  });
+
+  it("each week's scheduled part is the milestones' expected points", () => {
+    const { model } = buildProjectionModel(input());
+    const a = model.players.get("a")!;
+    // Decision: 0.8 over weeks 2–3 (0.4 each), 70% for a's side. Trial in week 3 with chance 0.5.
+    expect(a.weekly.get(1)!.sched).toBe(0);
+    expect(a.weekly.get(2)!.sched).toBeCloseTo(0.4 * 0.7 * v.appeal_won, 9);
+    expect(a.weekly.get(3)!.sched).toBeCloseTo(0.4 * 0.7 * v.appeal_won + 0.5 * 0.6 * v.verdict_win, 9);
+    for (const wk of a.weekly.values()) expect(wk.points).toBe(wk.base + wk.sched);
+  });
+
+  it("describes each researched case: milestones, enders, survival and phase", () => {
+    const { model } = buildProjectionModel(input());
+    expect(model).toMatchObject({ target: 1, from: 1, lastWeek: 5 });
+    expect(model.cases.get("c2")).toEqual({ caseId: "c2", caseType: "civil", active: true, outlook: null });
+    expect(model.cases.get("c3")).toEqual({ caseId: "c3", caseType: "civil", active: false, outlook: null });
+
+    const c1 = model.cases.get("c1")!.outlook!;
+    expect(c1).toMatchObject({ ended: false, activity: quiet, afterActivity: null, phaseIndex: null, phaseResolved: false, enders: [0] });
+    expect(c1.milestones.map((m) => m.index)).toEqual([0, 1]);
+    const [decision, arg] = c1.milestones;
+    expect(decision).toMatchObject({ caseId: "c1", before: 0, happenedUnseen: 0, terminal: true });
+    expect(decision.weeks.map(([w]) => w)).toEqual([2, 3]);
+    expect(decision.weeks[0][1]).toBeCloseTo(0.4, 12);
+    expect(decision.targetDays).toEqual([0, 0, 0, 0, 0, 0, 0]); // nothing in week 1
+    expect(decision.outcomes).toEqual([
+      { probability: 0.7, endsCase: false, observable: true },
+      { probability: 0.3, endsCase: false, observable: true },
+    ]);
+    expect(arg.weeks).toEqual([[2, 0.9]]);
+    expect(c1.survival.map(([w]) => w)).toEqual([1, 2, 3, 4, 5]);
+    expect(c1.survival.map(([, p]) => p)).toEqual([1, 1, 1 - 0.4, 1 - 0.8, 1 - 0.8].map((x) => expect.closeTo(x, 12)));
+
+    // The trial: non-terminal, an acquittal ends the case, the phase switches the docket pace.
+    const c4 = model.cases.get("c4")!.outlook!;
+    expect(c4).toMatchObject({ ended: false, activity: rates, afterActivity: quiet, phaseIndex: 0, phaseResolved: false, enders: [0] });
+    expect(c4.milestones[0].outcomes.map((o) => [o.endsCase, o.observable])).toEqual([
+      [false, true],
+      [true, true],
+      [false, false], // a mistrial leaves no event
+    ]);
+    expect(c4.after.map(([, p]) => p)).toEqual([0, 0, 0, 0.5, 0.5].map((x) => expect.closeTo(x, 12)));
+    expect(c4.survival.map(([, p]) => p)).toEqual([1, 1, 1, 1 - 0.5 * 0.3, 1 - 0.5 * 0.3].map((x) => expect.closeTo(x, 12)));
+    expect("basis" in c4.activity).toBe(false);
+
+    // An approved decision ended c5: nothing is projected about it.
+    expect(model.cases.get("c5")!.outlook).toMatchObject({ ended: true, milestones: [], enders: [] });
+    expect(model.cases.get("c5")!.outlook!.survival.every(([, p]) => p === 0)).toBe(true);
+  });
+
+  it("splits the mass before the target (preseason), the target week by day, and what happened unseen", () => {
+    // Current week −1: history through week −2, target week 1, so weeks −1 and 0 come before the target.
+    const single = milestone(1, 1, { windowStart: inWeek(1, 2), windowEnd: inWeek(1, 2), probability: 0.9 }); // Wednesday of week 1
+    const sentencing = milestone(-2, 1, { probability: 0.8, outcomes: [{ probability: 1, label: "Sentenced", events: [] }] }); // no event
+    const observable = milestone(-2, 1, { probability: 0.8 });
+    const pre = buildProjectionModel(
+      input({
+        cases: [kase("c1", { outlook: outlook([milestone(0, 1, { probability: 1 }), single, sentencing, observable]) })],
+        appearances: [app("a", "c1")],
+        events: [],
+        historyThroughWeek: -2,
+        targetWeek: 1,
+        remainingWeeks: 4,
+      }),
+    ).model;
+    expect([pre.from, pre.target]).toEqual([-1, 1]);
+    const [twoWeeks, oneDay, unseen, seen] = pre.cases.get("c1")!.outlook!.milestones;
+    // Half of a two-week window falls in week 0 (before the target), half in week 1, one 14th per day.
+    expect(twoWeeks.before).toBeCloseTo(0.5, 12);
+    expect(twoWeeks.weeks).toEqual([[1, expect.closeTo(0.5, 12)]]);
+    expect(twoWeeks.targetDays).toEqual(Array.from({ length: 7 }, () => expect.closeTo(1 / 14, 12)));
+    expect(oneDay.targetDays).toEqual([0, 0, 0.9, 0, 0, 0, 0]);
+    expect(oneDay.before).toBe(0);
+    // A window that started before `from`: an event-less milestone may already have happened unseen…
+    expect(unseen.happenedUnseen).toBeCloseTo(0.2, 12);
+    expect(unseen.before).toBeCloseTo(0.4, 12);
+    expect(unseen.happenedUnseen + unseen.before + unseen.weeks.reduce((n, [, p]) => n + p, 0)).toBeCloseTo(0.8, 12);
+    // …while an observable one that left no event is renormalized: (0.8 − 0.2) / (1 − 0.2).
+    expect(seen.happenedUnseen).toBe(0);
+    expect(seen.before + seen.weeks.reduce((n, [, p]) => n + p, 0)).toBeCloseTo(0.6 / 0.8, 12);
+    expect(seen.targetDays.reduce((n, p) => n + p, 0)).toBeCloseTo(seen.weeks[0][1], 12);
+    // Survival at the target already counts the terminal mass of weeks −1..0.
+    const survival1 = pre.cases.get("c1")!.outlook!.survival[0];
+    expect(survival1[0]).toBe(1);
+    expect(survival1[1]).toBeCloseTo((1 - 0.5) * (1 - (0.2 + 0.4)) * (1 - 0.5), 12);
+  });
+
+  it("typical rates are the pool's per-type rates for individuals (the default with no history)", () => {
+    const { model } = buildProjectionModel(input({ events: [] }));
+    const d = defaultCaseRates(halfPpf);
+    for (const t of ["civil", "criminal", "appeal", "supreme_court", "other"] as const) {
+      expect(model.typical[t].other).toBeCloseTo(d[t].other, 12);
+      expect(model.typical[t].filing).toBeCloseTo(d[t].filing, 12);
+      expect(model.typical[t].events).toBeCloseTo(d[t].events, 12);
+    }
+  });
+
+  it("its result is projectPool's", () => {
+    expect(buildProjectionModel(input()).result).toEqual(projectPool(input()));
   });
 });
 

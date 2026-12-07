@@ -294,7 +294,7 @@ export function playoffRounds(playoffTeams: number): number {
   return Math.ceil(Math.log2(playoffTeams));
 }
 
-export function regularSeasonWeeks(s: ScheduleSettings): number {
+export function regularSeasonWeeks(s: Pick<ScheduleSettings, "matchupWeeks" | "regularSeasonMatchups">): number {
   return s.matchupWeeks * s.regularSeasonMatchups;
 }
 

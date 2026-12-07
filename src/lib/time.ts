@@ -42,14 +42,17 @@ export function mondayOnOrAfter(date: string): string {
   return addDays(date, fwd);
 }
 
+/** One date formatter per time zone (building an Intl.DateTimeFormat is far slower than using one). */
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+
 /** Calendar date ("YYYY-MM-DD") of an instant in a time zone. */
 export function localDate(instant: Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(instant);
+  let formatter = dateFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+    dateFormatters.set(timeZone, formatter);
+  }
+  const parts = formatter.formatToParts(instant);
   const get = (t: string) => parts.find((p) => p.type === t)!.value;
   return `${get("year")}-${get("month")}-${get("day")}`;
 }

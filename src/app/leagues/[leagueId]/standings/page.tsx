@@ -9,11 +9,22 @@ import { playoffRoundWeeks } from "@/lib/schedule";
 import type { LeagueSettings } from "@/lib/settings";
 import { currentWeek } from "@/lib/time";
 import { getLeagueContext } from "@/server/league-context";
+import { getLeagueOdds } from "@/server/odds";
 import { leagueClock } from "@/server/services/lineups";
 import { playoffRoundName, playoffRoundRef, playoffRoundTotal, weekRangeLabel } from "@/server/services/results";
 import { getScoreboard } from "@/server/services/scores";
-import { getLeagueMatchups, getStandings, type StandingWithTeam } from "@/server/services/standings";
-import { leadingSide, matchupPhase, matchupScores, PhaseBadge, ScoreLine, weekRangeDates } from "../matchups/matchup-view";
+import { getLeagueMatchupsCached, getStandings, type StandingWithTeam } from "@/server/services/standings";
+import {
+  ChanceSlot,
+  leadingSide,
+  matchupPhase,
+  matchupScores,
+  PhaseBadge,
+  ScoreLine,
+  weekRangeDates,
+  type OddsPromise,
+} from "../matchups/matchup-view";
+import { SeasonChancesCard } from "./season-chances";
 
 export const metadata: Metadata = { title: "Standings" };
 
@@ -31,7 +42,7 @@ export default async function StandingsPage({ params }: PageProps<"/leagues/[lea
   const { league, settings } = ctx;
   const base = `/leagues/${leagueId}`;
 
-  const [standings, all] = await Promise.all([getStandings(db, leagueId), getLeagueMatchups(db, leagueId)]);
+  const [standings, all] = await Promise.all([getStandings(db, leagueId), getLeagueMatchupsCached(leagueId)]);
   const playoff = all.filter((m) => m.isPlayoff);
   const myId = ctx.team?.id ?? null;
   const cut = settings.schedule.playoffTeams >= 2 ? Math.min(settings.schedule.playoffTeams, standings.length) : 0;
@@ -43,6 +54,11 @@ export default async function StandingsPage({ params }: PageProps<"/leagues/[lea
     playoffRoundWeeks(1, settings.schedule).weekStart,
     playoffRoundWeeks(totalRounds, settings.schedule).weekEnd,
   );
+  // Win chances only while some matchup is still live or upcoming (bracket rows and the season card). Not awaited: they stream in.
+  const week = currentWeek(new Date(), leagueClock({ seasonStart: league.seasonStart, settings }));
+  const inSeason = league.status === "in_season" || league.status === "playoffs";
+  const openRows = all.some((m) => !m.final && !m.isBye && m.weekEnd >= week);
+  const oddsP = inSeason && openRows ? getLeagueOdds(leagueId) : null;
 
   return (
     <Page className="space-y-4">
@@ -68,6 +84,7 @@ export default async function StandingsPage({ params }: PageProps<"/leagues/[lea
           seasonStart={league.seasonStart}
           settings={settings}
           totalRounds={totalRounds}
+          oddsP={oddsP}
         />
       ) : null}
 
@@ -137,6 +154,8 @@ export default async function StandingsPage({ params }: PageProps<"/leagues/[lea
           <p>Only final matchups count. Live ones are added when the commissioner finalizes their weeks.</p>
         </div>
       </Card>
+
+      {oddsP ? <SeasonChancesCard oddsP={oddsP} standings={standings} myId={myId} base={base} /> : null}
     </Page>
   );
 }
@@ -159,6 +178,7 @@ async function Bracket({
   seasonStart,
   settings,
   totalRounds,
+  oddsP,
 }: {
   base: string;
   leagueId: string;
@@ -168,6 +188,8 @@ async function Bracket({
   seasonStart: string;
   settings: LeagueSettings;
   totalRounds: number;
+  /** Win chances for live and upcoming rows, or null when none can show. */
+  oddsP: OddsPromise | null;
 }) {
   const week = currentWeek(new Date(), leagueClock({ seasonStart, settings }));
   const names = new Map(standings.map((s) => [s.teamId, s.team.name]));
@@ -206,6 +228,7 @@ async function Bracket({
                   const lead = leadingSide(m, s);
                   const phase = matchupPhase(m, week);
                   const mine = myId !== null && (m.teamAId === myId || m.teamBId === myId);
+                  const chances = oddsP && !m.isBye && m.teamBId && (phase === "live" || phase === "upcoming") ? oddsP : null;
                   return (
                     <Link
                       key={m.id}
@@ -221,6 +244,7 @@ async function Bracket({
                         score={s.scoreA}
                         leading={lead === "A" && phase !== "upcoming"}
                         isMine={m.teamAId === myId}
+                        chance={chances ? <ChanceSlot oddsP={chances} m={m} phase={phase} side="a" /> : undefined}
                       />
                       {m.isBye || !m.teamBId ? (
                         <ScoreLine name="Bye" sub="Moves on automatically" score={null} leading={false} />
@@ -231,6 +255,7 @@ async function Bracket({
                           score={s.scoreB}
                           leading={lead === "B" && phase !== "upcoming"}
                           isMine={m.teamBId === myId}
+                          chance={chances ? <ChanceSlot oddsP={chances} m={m} phase={phase} side="b" /> : undefined}
                         />
                       )}
                       {phase !== "bye" ? (

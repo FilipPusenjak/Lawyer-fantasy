@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeStandings } from "@/lib/standings";
+import { computeStandings, fnv1a32 } from "@/lib/standings";
 
 const m = (a: string, b: string | null, sa: number, sb: number) => ({
   teamAId: a,
@@ -30,5 +30,13 @@ describe("standings", () => {
   it("ignores non-final and playoff games", () => {
     const rows = computeStandings(["a", "b"], [{ ...m("a", "b", 10, 5), final: false }, { ...m("a", "b", 10, 5), isPlayoff: true }]);
     expect(rows.every((r) => r.wins === 0 && r.losses === 0)).toBe(true);
+  });
+});
+
+describe("fnv1a32", () => {
+  it("matches the standard 32-bit FNV-1a values (unsigned)", () => {
+    expect(fnv1a32("")).toBe(0x811c9dc5);
+    expect(fnv1a32("a")).toBe(0xe40c292c);
+    expect(fnv1a32("foobar")).toBe(0xbf9cf968);
   });
 });

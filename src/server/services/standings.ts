@@ -3,7 +3,8 @@
  * playoff seeding.
  */
 import { and, asc, eq } from "drizzle-orm";
-import type { DbOrTx } from "@/db";
+import { cache } from "react";
+import { db as defaultDb, type DbOrTx } from "@/db";
 import { leagues, matchups, teams, type Matchup, type Team } from "@/db/schema";
 import { computeStandings, type StandingRow } from "@/lib/standings";
 
@@ -33,6 +34,9 @@ export async function getStandings(db: DbOrTx, leagueId: string): Promise<Standi
 export async function getLeagueMatchups(db: DbOrTx, leagueId: string): Promise<Matchup[]> {
   return db.select().from(matchups).where(eq(matchups.leagueId, leagueId)).orderBy(asc(matchups.period), asc(matchups.bracketSlot));
 }
+
+/** Request-memoized matchups for Server Components (pages and win chances share one query). */
+export const getLeagueMatchupsCached = cache((leagueId: string) => getLeagueMatchups(defaultDb, leagueId));
 
 /** The matchup period containing a week (regular season or playoffs), if any. */
 export function periodForWeek(all: Matchup[], week: number): number | null {

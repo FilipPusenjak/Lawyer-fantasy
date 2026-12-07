@@ -12,6 +12,7 @@ import { cache } from "react";
 import { db as defaultDb, type DbOrTx } from "@/db";
 import { cases, lawyers, leagueMembers, leagues, rosterSpots, teams, users, waiverHolds, type League } from "@/db/schema";
 import {
+  canonicalProjectionInput,
   historyEndDate,
   projectionWeeks,
   projectPool,
@@ -97,17 +98,20 @@ export async function getLeagueProjections(db: DbOrTx, leagueId: string, now: Da
     db.select({ lawyerId: waiverHolds.lawyerId }).from(waiverHolds).where(eq(waiverHolds.leagueId, leagueId)),
   ]);
 
-  const result = projectPool({
-    lawyers: poolLawyers,
-    cases: caseRows.map((c) => ({ ...c, outlook: parseCaseOutlook(c.outlook) })),
-    appearances,
-    events,
-    scoring: settings.scoring,
-    seasonStart: league.seasonStart,
-    historyThroughWeek: weeks.historyThroughWeek,
-    remainingWeeks: weeks.remainingWeeks,
-    targetWeek: weeks.targetWeek,
-  });
+  // Canonical order: the queries have no ORDER BY, and the result must not depend on row order.
+  const result = projectPool(
+    canonicalProjectionInput({
+      lawyers: poolLawyers,
+      cases: caseRows.map((c) => ({ ...c, outlook: parseCaseOutlook(c.outlook) })),
+      appearances,
+      events,
+      scoring: settings.scoring,
+      seasonStart: league.seasonStart,
+      historyThroughWeek: weeks.historyThroughWeek,
+      remainingWeeks: weeks.remainingWeeks,
+      targetWeek: weeks.targetWeek,
+    }),
+  );
   const ranked = rankProjections(result.projections, poolLawyers);
 
   const status = new Map<string, ProjectionLeagueStatus>();

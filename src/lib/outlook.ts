@@ -12,7 +12,7 @@
  */
 import { z } from "zod";
 import { SIDES, type ScoringSettings, type Side, type ValuedEventType } from "./settings";
-import { addDays, dateToDayNumber, weekOfDate } from "./time";
+import { addDays, dateToDayNumber, weekOfDate, weekStartDate } from "./time";
 
 /** Event types a milestone can produce (filings and rulings are covered by activity rates). */
 export const MILESTONE_EVENT_TYPES = [
@@ -164,9 +164,14 @@ export function observableShare(m: Milestone): number {
   let total = 0;
   for (const o of m.outcomes) {
     total += o.probability;
-    if (o.events.some((e) => e.type !== "verdict_loss")) q += o.probability;
+    if (isObservableOutcome(o)) q += o.probability;
   }
   return total > 0 ? Math.min(1, q / total) : 0;
+}
+
+/** True if the outcome would leave an approved event behind (any event other than the automatic verdict_loss). */
+export function isObservableOutcome(o: Milestone["outcomes"][number]): boolean {
+  return o.events.some((e) => e.type !== "verdict_loss");
 }
 
 /** Share of a milestone's outcomes that end the case: all of them for a terminal milestone, else its endsCase outcomes. */
@@ -189,30 +194,43 @@ export function endShare(m: Milestone): number {
  * renormalized only by what an approved event would have shown:
  * P(week w) = p_w / (1 − q·before) and happenedUnseen = (1 − q)·before / (1 − q·before),
  * where q = observableShare(m).
+ * With `opts.dayWeek`, `days` also gives that week's mass per day (index 0 = the
+ * week's first day), renormalized the same way, so it sums to `probs.get(dayWeek)`
+ * (all zeros when the week is outside firstWeek..lastWeek or outside the window).
  */
 export function milestoneTiming(
   m: Milestone,
   seasonStart: string,
   firstWeek: number,
   lastWeek: number,
-): { probs: Map<number, number>; happenedUnseen: number } {
+  opts: { dayWeek?: number } = {},
+): { probs: Map<number, number>; happenedUnseen: number; days?: number[] } {
   const out = new Map<number, number>();
+  const dayWeek = opts.dayWeek;
+  const days = dayWeek === undefined ? undefined : new Array<number>(7).fill(0);
   const start = dateToDayNumber(m.windowStart);
   const end = dateToDayNumber(m.windowEnd);
-  const days = end - start + 1;
-  if (days <= 0 || m.probability <= 0) return { probs: out, happenedUnseen: 0 };
-  const perDay = m.probability / days;
+  const span = end - start + 1;
+  if (span <= 0 || m.probability <= 0) return { probs: out, happenedUnseen: 0, ...(days && { days }) };
+  const perDay = m.probability / span;
+  const dayWeekStart = dayWeek === undefined ? 0 : dateToDayNumber(weekStartDate(dayWeek, seasonStart));
   let before = 0;
   for (let d = start; d <= end; d++) {
     const w = weekOfDate(addDays(m.windowStart, d - start), seasonStart);
     if (w < firstWeek) before += perDay;
-    else if (w <= lastWeek) out.set(w, (out.get(w) ?? 0) + perDay);
+    else if (w <= lastWeek) {
+      out.set(w, (out.get(w) ?? 0) + perDay);
+      if (days && w === dayWeek) days[d - dayWeekStart] += perDay;
+    }
   }
   const q = observableShare(m);
   const remaining = 1 - q * before;
-  if (remaining <= 1e-9) return { probs: new Map(), happenedUnseen: 0 };
-  if (before > 0) for (const [w, p] of out) out.set(w, p / remaining);
-  return { probs: out, happenedUnseen: ((1 - q) * before) / remaining };
+  if (remaining <= 1e-9) return { probs: new Map(), happenedUnseen: 0, ...(days && { days: days.fill(0) }) };
+  if (before > 0) {
+    for (const [w, p] of out) out.set(w, p / remaining);
+    if (days) for (let i = 0; i < 7; i++) days[i] /= remaining;
+  }
+  return { probs: out, happenedUnseen: ((1 - q) * before) / remaining, ...(days && { days }) };
 }
 
 /** Week → probability that the milestone happens that week (see milestoneTiming). */

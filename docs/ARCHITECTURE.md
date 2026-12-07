@@ -158,6 +158,84 @@ CourtListener; Phase 3 adds AI-suggested events (always commissioner-approved).
   `scripts/import-outlooks.ts`. The UI shows only each case's factual status
   line, never outcome probabilities.
 
+## Win chances
+
+Every live or upcoming matchup shows each side's chance to win (and the tie
+chance when it is at least 1%), on the matchups list, matchup detail, league
+home card and playoff bracket rows. Standings shows each team's chance to make
+the playoffs and to win the title while some matchup is still live or upcoming.
+
+- **Model** (`src/lib/odds.ts`, pure): a seeded Monte Carlo over the whole
+  league, 2,000 simulations (`ODDS_SIMS`), each playing out the rest of the
+  season once for every team. Weeks that are over count their approved points;
+  recent days the commissioner hasn't reviewed yet add a simulated share of the
+  activity they will probably still get (the pool's own approval-lag curve);
+  the rest of the current week and every later week are simulated. Draws happen
+  per case, shared by everyone on it, so co-counsel move together and opposite
+  sides of a ruling move against each other: a season-long busy-or-quiet
+  multiplier per case, which milestones happen (when, with which outcome), when
+  the case ends or its phase switches, and weekly docket counts per case side.
+  `creditWeek` turns counts into points with the real scoring rules (tested
+  against `computeLawyerPoints`), and each player-week is calibrated so its
+  expected value equals the projection for that week. Matchups are settled with
+  `settleMatchup`, standings with `computeStandings` (same tiebreakers) and the
+  bracket with `firstRoundRows` / `nextRoundRows` (`src/lib/bracket.ts`), so a
+  regular-season tie is a tie and a playoff tie goes to the better seed.
+  Output is a pure function of (input, seed, sims, `ODDS_MODEL_VERSION`); the
+  seed is a per-league constant and random streams are keyed by case, so a
+  lineup change only moves the matchups it touches.
+- **Assumptions**: lineups don't change, except that empty slots are filled
+  from the bench (by projected season rank) for weeks whose lineups can't be set
+  yet; no waivers or trades. Pending suggestions are not read (only their
+  expected share, via the lag curve), so a milestone that happened but awaits
+  approval counts once approved. Milestones are independent, as in projections.
+  `DOCKET_DISPERSION` (1.5) and `CASE_DISPERSION` (4) are unvalidated constants;
+  unresearched cases use the default event mix for their type scaled to the
+  pool's mean. Future work: calibrate on finalized weeks (Brier score, PIT).
+- **Loader** (`src/server/services/odds.ts`, script-safe): `loadOddsInput` reads
+  the league, teams, cases (with outlooks), roster spots and the lag sample in
+  one round of queries, reuses the request's scoreboard and matchups, builds
+  the projection model with the in-progress week as its target (not
+  `getLeagueProjections`, which targets the editable week) and returns a
+  canonical engine input (sorted, floats rounded to 1e-6). `oddsFingerprint`
+  hashes it; `computeLeagueOdds` is the uncached version for scripts.
+- **Caching** (`src/server/odds.ts`, `getLeagueOdds`): React `cache()` per
+  request around `unstable_cache` keyed by `["league-odds",
+  ODDS_MODEL_VERSION, build, leagueId, fingerprint]` (Cache Components is off,
+  so no `'use cache'`). The key is the exact simulator input, so any state change
+  (an approval, a lineup save, a new day) is a new key; there are no tags and
+  no invalidation calls, and `VERCEL_GIT_COMMIT_SHA` in the key makes each
+  deploy start clean. The pattern-form `revalidatePath("/leagues/[leagueId]",
+  "layout")` calls (event review, court sync, pool edits, rank apply) expire the
+  implicit tag every league page carries, so any of them makes the next read of
+  every league's chances miss even when the key is unchanged. Hence: misses are
+  deduplicated per instance (an in-flight map), the simulation yields to the
+  event loop every 250 sims, and pages never await chances: each piece is an
+  async Server Component in its own `<Suspense>` with a placeholder of the same
+  size (`ChanceSlot`, `TieChance`, `WinChanceBlock` in
+  `matchups/matchup-view.tsx`; `SeasonChancesCard` in
+  `standings/season-chances.tsx`). `OddsFootnote` has no placeholder and goes
+  last on the page, so nothing below it moves. `getLeagueOdds` never rejects: on an error
+  it logs and returns null, and the page shows no chances.
+- **Gates**: a page starts `getLeagueOdds` (without awaiting it) only when
+  something can show: the league is in season or in the playoffs and a
+  matchup on the page is live or upcoming (standings: some matchup is). The hit
+  path (queries, outlook parsing, the projection model, hashing) costs about
+  45 ms of compute on a realistic synthetic league plus the queries; a miss adds
+  about 0.4–0.8 s. `npx tsx --env-file=.env.local scripts/bench-odds.ts`
+  prints both for every league in season.
+- **Copy**: numbers only ("Win chance", "Tie chance", "Playoffs", "Title",
+  "Projected total"); never "favorite", "underdog", "lock", "upset", "clinched"
+  or "eliminated". Team-level chances only, never per lawyer or per case.
+  Labels come from one largest-remainder split per matchup, so they add up to
+  100, and never read "0%" or "100%" ("<1%", ">99%"). Every footnote says
+  "Chances are about fantasy points only. They are not a prediction about any
+  case or person." (`src/lib/odds-format.ts`). Awaiting-final, final and bye
+  matchups show no chances.
+- **`ODDS_MODEL_VERSION`**: bump it whenever the engine, `buildOddsInput` or
+  the projection model changes the numbers (it is part of the input and the
+  cache key).
+
 ## Court data and Claude suggestions
 
 - `src/server/services/court-sync.ts` runs the daily sync (cron) and the
@@ -190,8 +268,8 @@ CourtListener; Phase 3 adds AI-suggested events (always commissioner-approved).
 | `/leagues/[id]/lawyers/[lawyerId]` | Lawyer page: cases, scoring events, season points |
 | `/leagues/[id]/waivers` | My pending waiver claims |
 | `/leagues/[id]/draft` | Live draft room |
-| `/leagues/[id]/matchups`, `/matchups/[matchupId]` | Scoreboard by period, matchup detail |
-| `/leagues/[id]/standings` | Standings + playoff bracket |
+| `/leagues/[id]/matchups`, `/matchups/[matchupId]` | Scoreboard by period, matchup detail (with win chances while live or upcoming) |
+| `/leagues/[id]/standings` | Standings + playoff bracket, playoff and title chances |
 | `/leagues/[id]/trades`, `/trades/new`, `/trades/[tradeId]` | Trades |
 | `/leagues/[id]/more` | League menu (standings, trades, draft, activity, commissioner) |
 | `/leagues/[id]/activity` | Transaction log |

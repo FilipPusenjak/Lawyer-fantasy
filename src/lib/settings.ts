@@ -219,6 +219,17 @@ export const tradeSettingsSchema = z.object({
 });
 export type TradeSettings = z.infer<typeof tradeSettingsSchema>;
 
+export const courtSettingsSchema = z.object({
+  /**
+   * Approve court-data suggestions (CourtListener / Supreme Court feed) as
+   * they arrive when they are complete and not flagged for a check; the rest
+   * wait in the review queue. A pool auto-approves only while every league
+   * using it has this on.
+   */
+  autoApprove: z.boolean(),
+});
+export type CourtSettings = z.infer<typeof courtSettingsSchema>;
+
 export const leagueSettingsSchema = z.object({
   maxTeams: z.number().int().min(2).max(12),
   roster: rosterSchema,
@@ -227,6 +238,7 @@ export const leagueSettingsSchema = z.object({
   draft: draftSettingsSchema,
   waivers: waiverSettingsSchema,
   trades: tradeSettingsSchema,
+  court: courtSettingsSchema,
 });
 export type LeagueSettings = z.infer<typeof leagueSettingsSchema>;
 
@@ -246,6 +258,7 @@ export function defaultLeagueSettings(): LeagueSettings {
     draft: { secondsPerPick: 90, scheduledAt: null },
     waivers: { processDay: 3, processTime: "03:00" },
     trades: { reviewHours: 24, deadlineWeek: null },
+    court: { autoApprove: true },
   };
 }
 
@@ -266,6 +279,7 @@ export function parseLeagueSettings(raw: unknown): LeagueSettings {
     draft: { ...defaults.draft, ...(r.draft ?? {}) },
     waivers: { ...defaults.waivers, ...(r.waivers ?? {}) },
     trades: { ...defaults.trades, ...(r.trades ?? {}) },
+    court: { ...defaults.court, ...(r.court ?? {}) },
   };
   return leagueSettingsSchema.parse(merged);
 }

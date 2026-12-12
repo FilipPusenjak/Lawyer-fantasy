@@ -15,6 +15,7 @@ import {
   saveScheduleAction,
   saveScoringAction,
   saveTradesAction,
+  saveCourtAction,
   saveWaiversAction,
 } from "./actions";
 import { isoToLocalInput, ROSTER_FIELDS, seasonSummary, timezoneOptions, WEEKDAYS } from "./settings-form";
@@ -30,6 +31,7 @@ const SECTIONS = [
   { id: "draft", label: "Draft" },
   { id: "waivers", label: "Waivers" },
   { id: "trades", label: "Trades" },
+  { id: "court", label: "Court data" },
 ];
 
 function Section({ id, title, locked, children }: { id: string; title: string; locked?: string | null; children: ReactNode }) {
@@ -311,6 +313,28 @@ export default async function SettingsPage({ params }: PageProps<"/leagues/[leag
             </ValueRow>
           </ValueList>
           <SubmitButton className="w-full">Save trades</SubmitButton>
+        </ActionForm>
+      </Section>
+
+      {/* Court data */}
+      <Section id="court" title="Court data">
+        <ActionForm action={saveCourtAction.bind(null, leagueId)}>
+          <label className="flex items-start gap-3 rounded-xl border border-line px-3 py-3">
+            <input
+              type="checkbox"
+              name="autoApprove"
+              defaultChecked={settings.court.autoApprove}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-brand"
+            />
+            <span className="min-w-0 text-sm">
+              Approve court suggestions automatically
+              <span className="mt-0.5 block text-xs text-muted">
+                New activity from the daily court sync scores right away when the type and side are clear. Anything unclear (no side,
+                a verdict without a winner, a lawyer to pick) still waits in the review queue. You can edit or undo any event later in History.
+              </span>
+            </span>
+          </label>
+          <SubmitButton className="w-full">Save court data</SubmitButton>
         </ActionForm>
       </Section>
     </Page>

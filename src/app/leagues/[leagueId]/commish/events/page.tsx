@@ -50,7 +50,14 @@ export default async function ReviewQueuePage({ params, searchParams }: PageProp
   return (
     <Page className="space-y-4">
       <BackLink href={`/leagues/${leagueId}/commish`} label="Commissioner" />
-      <PageHeader title="Scoring events" subtitle="Check each event against its source. Points count only after approval." />
+      <PageHeader
+        title="Scoring events"
+        subtitle={
+          ctx.settings.court.autoApprove
+            ? "Check each event against its source. Points count only after approval. Court suggestions with a clear type and side are approved automatically (League settings → Court data)."
+            : "Check each event against its source. Points count only after approval."
+        }
+      />
       <EventsTabs leagueId={leagueId} active="queue" pending={counts.allPending} />
       {added > 0 ? <Notice tone="success">{added > 1 ? `${added} events added` : "Event added"} to the review queue.</Notice> : null}
 

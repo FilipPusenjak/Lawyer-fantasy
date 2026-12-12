@@ -41,7 +41,11 @@ export default async function CourtDataPage({ params }: PageProps<"/leagues/[lea
       <BackLink href={base} label="Commissioner" />
       <PageHeader
         title="Court data"
-        subtitle="New court activity becomes suggestions in the review queue. Nothing counts until you approve it."
+        subtitle={
+          ctx.settings.court.autoApprove
+            ? "New court activity scores automatically when its type and side are clear. Anything unclear waits in the review queue for you."
+            : "New court activity becomes suggestions in the review queue. Nothing counts until you approve it."
+        }
       />
 
       {configured ? (

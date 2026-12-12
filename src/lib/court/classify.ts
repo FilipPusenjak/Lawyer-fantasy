@@ -50,6 +50,13 @@ const COUNTER_D = /\b(counter ?(claim )?(plaintiffs?|claimants?)|counterclaimant
 const BASIC: [RegExp, RegExp] = [/\b(plaintiffs?|relators?|prosecution|prosecutors?)\b/, /\b(defendants?|debtors?)\b/];
 const APPELLATE: [RegExp, RegExp] = [/\b(appellants?|petitioners?)\b/, /\b(appellees?|respondents?)\b/];
 const GOVERNMENT_WORDS = /\b(united states( of america)?|usa|u s a|government)\b/;
+/**
+ * A company name that contains a government word ("Uber USA, LLC", "United
+ * States Steel Corporation"): removed before looking for GOVERNMENT_WORDS so
+ * the filer is matched against the caption instead.
+ */
+const GOVERNMENT_WORD_IN_COMPANY =
+  /\b(united states( of america)?|usa|u s a)((?: (?!and\b|or\b|v\b|vs\b)[a-z]+){0,3}) (llc|l l c|inc|incorporated|corp|corporation|co|company|ltd|limited|lp|l p|llp|plc|holdings|na|n a)\b/g;
 
 function roleSide(f: string, ctx: Ctx): Side | "both" | null {
   const counter = new Set<Side>();
@@ -95,7 +102,7 @@ function sideIn(fragment: string, ctx: Ctx): Side | null {
   const role = roleSide(f, ctx);
   if (role === "both") return null;
   if (role) return role;
-  if (GOVERNMENT_WORDS.test(f)) {
+  if (GOVERNMENT_WORDS.test(f.replace(GOVERNMENT_WORD_IN_COMPANY, " "))) {
     const g = governmentSide(ctx);
     if (g) return g;
   }

@@ -284,6 +284,23 @@ describe("sideFromFragment", () => {
     expect(sideFromFragment("the Government", acme)).toBeNull();
   });
 
+  it("a company named after the country is a party, not the government", () => {
+    const uber: ClassifyOptions = { caseType: "civil", parties: partiesFromCaption("Federal Trade Commission v. Uber Technologies, Inc.") };
+    expectEvent(
+      "AMENDED ANSWER to and Affirmative Defenses to Second Amended Complaint For Permanent Injunction, Monetary Judgment, and Other Relief [196] Amended Complaint,,, by Uber Technologies, Inc., Uber USA, LLC. (Freeman, Lauren)",
+      "filing",
+      "defendant",
+      uber,
+    );
+    // An affiliate that isn't in the caption is not guessed at.
+    expect(sideFromFragment("Uber USA, LLC", uber)).toBeNull();
+    const steel: ClassifyOptions = { caseType: "civil", parties: partiesFromCaption("Jane Doe v. United States Steel Corporation") };
+    expect(sideFromFragment("United States Steel Corporation", steel)).toBe("defendant");
+    // The government itself still counts, also next to a company in a joint filing.
+    expect(sideFromFragment("USA", heppner)).toBe("plaintiff");
+    expect(sideFromFragment("the United States and Acme Corp.", liveNation)).toBe("plaintiff");
+  });
+
   it("party names from the caption", () => {
     expect(sideFromFragment("Live Nation Entertainment, Inc. and Ticketmaster L.L.C.", liveNation)).toBe("defendant");
     expect(sideFromFragment("Bradley Heppner", heppner)).toBe("defendant");

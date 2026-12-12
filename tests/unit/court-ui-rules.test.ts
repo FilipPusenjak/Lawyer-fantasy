@@ -315,6 +315,10 @@ describe("messages", () => {
     expect(syncResultMessage({ newEntries: 3, suggestions: 2 })).toBe("3 new filings, 2 suggestions added.");
     expect(syncResultMessage({ newEntries: 1, suggestions: 1 })).toBe("1 new filing, 1 suggestion added.");
     expect(syncResultMessage({ newEntries: 0, suggestions: 0 })).toBe("0 new filings, 0 suggestions added.");
+    expect(syncResultMessage({ newEntries: 4, suggestions: 1, autoApproved: 0 })).toBe("4 new filings, 1 suggestion added.");
+    expect(syncResultMessage({ newEntries: 4, suggestions: 1, autoApproved: 3 })).toBe(
+      "4 new filings: 3 events approved automatically, 1 suggestion to review.",
+    );
   });
 });
 

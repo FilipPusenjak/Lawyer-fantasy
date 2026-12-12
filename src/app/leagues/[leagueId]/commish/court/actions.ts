@@ -145,8 +145,9 @@ export async function syncCaseAction(leagueId: string, caseId: string): Promise<
     }
     const r = await callCourt("Sync", () => syncCase(db, c.id));
     refreshPool();
-    if (r.error && r.newEntries === 0 && r.suggestions === 0) return fail(`Sync didn't finish: ${r.error}`);
-    return ok(syncResultMessage(r), { newEntries: r.newEntries, suggestions: r.suggestions, error: r.error ?? null });
+    const autoApproved = r.autoApproved ?? 0;
+    if (r.error && r.newEntries === 0 && r.suggestions === 0 && autoApproved === 0) return fail(`Sync didn't finish: ${r.error}`);
+    return ok(syncResultMessage(r), { newEntries: r.newEntries, suggestions: r.suggestions, autoApproved, error: r.error ?? null });
   });
 }
 

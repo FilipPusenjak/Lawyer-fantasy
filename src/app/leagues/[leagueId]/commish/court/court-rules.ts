@@ -46,7 +46,7 @@ export type CourtSearchData = {
   results: { docket: ClDocket; poolCase: PoolCaseRef | null }[];
 };
 
-export type SyncSummary = { newEntries: number; suggestions: number; error: string | null };
+export type SyncSummary = { newEntries: number; suggestions: number; autoApproved: number; error: string | null };
 
 // ---------------------------------------------------------------------------
 // URLs
@@ -469,8 +469,17 @@ export function courtErrorMessage(e: unknown): string | null {
   return "CourtListener didn't answer as expected. Try again in a few minutes.";
 }
 
-export function syncResultMessage(r: { newEntries: number; suggestions: number; claude?: { sorted: number; error?: string } }): string {
-  const base = `${plural(r.newEntries, "new filing")}, ${plural(r.suggestions, "suggestion")} added.`;
+export function syncResultMessage(r: {
+  newEntries: number;
+  suggestions: number;
+  autoApproved?: number;
+  claude?: { sorted: number; error?: string };
+}): string {
+  const auto = r.autoApproved ?? 0;
+  const base =
+    auto > 0
+      ? `${plural(r.newEntries, "new filing")}: ${plural(auto, "event")} approved automatically, ${plural(r.suggestions, "suggestion")} to review.`
+      : `${plural(r.newEntries, "new filing")}, ${plural(r.suggestions, "suggestion")} added.`;
   if (!r.claude) return base;
   if (r.claude.error) return `${base} ${r.claude.error}`;
   return r.claude.sorted > 0 ? `${base} Claude sorted ${plural(r.claude.sorted, "filing")}.` : base;

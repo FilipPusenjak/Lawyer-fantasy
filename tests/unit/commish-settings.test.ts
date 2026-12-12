@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isoToLocalInput,
+  parseCourtForm,
   localInputToIso,
   parseDraftForm,
   parseRosterForm,
@@ -13,7 +14,7 @@ import {
   timezoneOptions,
   VALUED_EVENT_TYPES,
 } from "@/app/leagues/[leagueId]/commish/settings/settings-form";
-import { defaultLeagueSettings, presetScoring } from "@/lib/settings";
+import { defaultLeagueSettings, parseLeagueSettings, presetScoring } from "@/lib/settings";
 import { playoffTeamLimit, settingsLocks } from "@/server/services/settings-admin";
 
 function form(values: Record<string, string | number>): FormData {
@@ -232,5 +233,20 @@ describe("waivers & trades", () => {
     });
     expect(parseTradesForm(form({ reviewHours: 200, deadlineWeek: "" }), { totalWeeks: 24 }).ok).toBe(false);
     expect(parseTradesForm(form({ reviewHours: 24, deadlineWeek: 25 }), { totalWeeks: 24 }).ok).toBe(false);
+  });
+});
+
+describe("court data", () => {
+  it("parses the auto-approve checkbox (unticked boxes aren't sent)", () => {
+    expect(parseCourtForm(form({ autoApprove: "on" }))).toEqual({ ok: true, data: { autoApprove: true } });
+    expect(parseCourtForm(form({}))).toEqual({ ok: true, data: { autoApprove: false } });
+  });
+
+  it("is on by default, also for leagues saved before the setting existed", () => {
+    expect(defaultLeagueSettings().court).toEqual({ autoApprove: true });
+    const older: Record<string, unknown> = { ...defaultLeagueSettings() };
+    delete older.court;
+    expect(parseLeagueSettings(older).court).toEqual({ autoApprove: true });
+    expect(parseLeagueSettings({ ...older, court: { autoApprove: false } }).court).toEqual({ autoApprove: false });
   });
 });

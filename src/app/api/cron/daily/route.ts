@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { inArray } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { leagues } from "@/db/schema";
 import { runCourtSync, type AutoLinkRun, type SyncResult } from "@/server/services/court-sync";
@@ -10,8 +11,10 @@ import { runLeagueMaintenance } from "@/server/services/maintenance";
  * "Authorization: Bearer <CRON_SECRET>". Runs lazy maintenance (waivers,
  * trade reviews, …) for every active league so they stay current even when
  * nobody opens the app, then pulls court data (Supreme Court feed +
- * CourtListener) into pending suggestions for the commissioners, auto-linking
- * a few unlinked federal cases to CourtListener dockets first. When
+ * CourtListener), auto-linking a few unlinked federal cases to CourtListener
+ * dockets first. Complete suggestions are approved automatically in leagues
+ * with court.autoApprove on (the default); the rest wait for the
+ * commissioners. When
  * ANTHROPIC_API_KEY is set, Claude sorts new CourtListener entries (at most 10
  * requests per run); otherwise the keyword rules do.
  */
@@ -72,6 +75,8 @@ export async function GET(request: Request) {
     ok: boolean;
     cases: number;
     suggestions: number;
+    /** Events approved automatically (court.autoApprove). */
+    autoApproved: number;
     skipped: number;
     errors: number;
     linked: number;
@@ -92,6 +97,7 @@ export async function GET(request: Request) {
       ok: true,
       cases: sync.results.length,
       suggestions: sync.results.reduce((n, r) => n + r.suggestions, 0),
+      autoApproved: sync.results.reduce((n, r) => n + (r.autoApproved ?? 0), 0),
       skipped: sync.skipped,
       errors: sync.results.filter((r) => r.error).length,
       linked: sync.autoLinked.reduce((n, a) => n + a.linked, 0),
@@ -106,6 +112,7 @@ export async function GET(request: Request) {
       ok: false,
       cases: 0,
       suggestions: 0,
+      autoApproved: 0,
       skipped: 0,
       errors: 0,
       linked: 0,
@@ -116,6 +123,9 @@ export async function GET(request: Request) {
       error: e instanceof Error ? e.message : String(e),
     };
   }
+
+  // New approved events change scores on every league page.
+  if (court.autoApproved > 0) revalidatePath("/leagues/[leagueId]", "layout");
 
   const failed = results.filter((r) => !r.ok).length;
   const ok = failed === 0 && court.ok;

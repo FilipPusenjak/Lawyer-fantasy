@@ -21,6 +21,7 @@ import {
   type RosterSettings,
   type ScheduleSettings,
   type ScoringSettings,
+  type CourtSettings,
   type TradeSettings,
   type WaiverSettings,
 } from "@/lib/settings";
@@ -264,6 +265,10 @@ export async function saveTradeSettings(db: DbOrTx, leagueId: string, trades: Tr
     }
     return writeSettings(tx, leagueId, { ...l.settings, trades });
   });
+}
+
+export async function saveCourtSettings(db: DbOrTx, leagueId: string, court: CourtSettings): Promise<LeagueSettings> {
+  return withLockedLeague(db, leagueId, async (tx, l) => writeSettings(tx, leagueId, { ...l.settings, court }));
 }
 
 // ---------------------------------------------------------------------------

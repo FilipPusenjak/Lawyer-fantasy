@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { PlannedEvent } from "@/lib/court/sync-plan";
 import type { ClDocket } from "@/server/court/courtlistener";
-import { captionKeywords, matchingDockets, pickDocket, RateWindow, scotusDocketFromCase, syncSourceForCase } from "@/server/services/court-sync";
+import { autoApprovable, captionKeywords, matchingDockets, pickDocket, RateWindow, scotusDocketFromCase, syncSourceForCase } from "@/server/services/court-sync";
 
 describe("sources", () => {
   it("scotusDocketFromCase", () => {
@@ -88,5 +89,41 @@ describe("RateWindow (5 requests per rolling minute)", () => {
     t = 61_000;
     expect(w.waitFor(2)).toBe(0);
     expect(w.waitFor(4)).toBe(10_000); // the requests at t=10 s age out at 70 s (+1 s margin)
+  });
+});
+
+describe("autoApprovable", () => {
+  const planned = (over: Partial<PlannedEvent>): PlannedEvent => ({
+    externalRef: "cl-entry:1",
+    type: "filing",
+    side: "defendant",
+    lawyerId: null,
+    occurredOn: "2026-12-08",
+    summary: "MOTION in Limine",
+    sourceUrl: null,
+    reason: "Substantive filing (motion; filer: defendant)",
+    ...over,
+  });
+
+  it("approves complete keyword-rule suggestions", () => {
+    expect(autoApprovable(planned({}))).toBe(true);
+    expect(autoApprovable(planned({ type: "verdict_win", side: "plaintiff" }))).toBe(true);
+    expect(autoApprovable(planned({ type: "scotus_argument", side: null, lawyerId: "lawyer-1" }))).toBe(true);
+  });
+
+  it("leaves anything without a side or lawyer for the commissioner", () => {
+    expect(autoApprovable(planned({ side: null, reason: "Substantive filing (brief; filer not identified)" }))).toBe(false);
+    expect(autoApprovable(planned({ side: null, reason: "Verdict entered, but the docket text doesn't say who won: check and pick the outcome" }))).toBe(false);
+    expect(autoApprovable(planned({ type: "sanctioned", side: null, lawyerId: null }))).toBe(false);
+    expect(autoApprovable(planned({ type: "appeal_won", side: null }))).toBe(false);
+  });
+
+  it("only takes Claude's suggestions when Claude was highly confident", () => {
+    const claude = { model: "claude-test" };
+    expect(autoApprovable(planned({ ...claude, confidence: "high" }))).toBe(true);
+    expect(autoApprovable(planned({ ...claude, confidence: "medium" }))).toBe(false);
+    expect(autoApprovable(planned({ ...claude, confidence: "low" }))).toBe(false);
+    expect(autoApprovable(planned({ ...claude }))).toBe(false);
+    expect(autoApprovable(planned({ ...claude, confidence: "high", side: null }))).toBe(false);
   });
 });

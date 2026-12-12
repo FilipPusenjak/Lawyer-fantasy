@@ -11,7 +11,12 @@
  * New court activity becomes PENDING scoring events (origin "courtlistener"
  * for both sources, externalRef unique per pool, e.g. "cl-entry:123" or
  * "scotus:25-159:7") with a suggested type and, when it can be inferred, a
- * side or a specific lawyer. Nothing counts until the commissioner approves.
+ * side or a specific lawyer. Nothing counts until it is approved: while
+ * every league using the pool has court.autoApprove on (the default),
+ * complete suggestions that aren't flagged for a check are approved as they
+ * are created (see autoApprovable); the rest wait for the commissioner.
+ * Approval happens only at creation, so an event the commissioner moves back
+ * to the queue stays there.
  *
  * Rules (see src/lib/court/sync-plan.ts):
  * - Cursor: SCOTUS = number of proceedings already seen; CourtListener = the
@@ -40,6 +45,7 @@ import { courtIdFromText, docketNumbersMatch, docketSearchTerm } from "@/lib/cou
 import { normalizeScotusDocket, parseScotusDocket, scotusJsonUrl, type ScotusDocket } from "@/lib/court/scotus";
 import { courtListenerCandidates, FIRST_SYNC_DAYS, planCourtListener, planScotus, type AiVerdicts, type PlannedEvent } from "@/lib/court/sync-plan";
 import { isGovernmentParty, normalizeWords, partiesFromCaption, partyCore, type NamedLawyer, type PartyNames } from "@/lib/court/text";
+import { parseLeagueSettings } from "@/lib/settings";
 import { UserError } from "@/server/action-result";
 import { AI_MAX_ENTRIES, AiClassifyError, aiConfigured, classifyEntriesWithClaude, type AiClient } from "@/server/court/ai-classify";
 import {
@@ -51,6 +57,7 @@ import {
   searchDockets,
   type ClDocket,
 } from "@/server/court/courtlistener";
+import { eventMissing } from "./events";
 
 export type SyncSource = "scotus" | "courtlistener";
 
@@ -60,8 +67,10 @@ export type SyncResult = {
   source: SyncSource;
   /** New docket entries / proceedings seen this run. */
   newEntries: number;
-  /** Pending scoring events created this run. */
+  /** Pending scoring events created this run (waiting for the commissioner). */
   suggestions: number;
+  /** Events created this run and approved automatically (court.autoApprove). */
+  autoApproved?: number;
   error?: string;
   /** Phase 3: entries Claude sorted this run, or why the keyword rules were used instead. */
   claude?: { sorted: number; error?: string };
@@ -136,32 +145,55 @@ async function caseLawyers(db: DbOrTx, caseId: string): Promise<CaseLawyer[]> {
     .where(eq(caseAppearances.caseId, caseId));
 }
 
-async function insertPlanned(db: DbOrTx, c: Case, events: PlannedEvent[]): Promise<number> {
-  if (events.length === 0) return 0;
+/**
+ * Whether a court suggestion may be approved without the commissioner: it
+ * credits someone as it stands (eventMissing: placeholders such as "pick the
+ * outcome" have no side or lawyer yet) and, when Claude sorted it, Claude was
+ * highly confident. Keyword-rule suggestions carry no confidence.
+ */
+export function autoApprovable(e: PlannedEvent): boolean {
+  if (e.model ? e.confidence !== "high" : e.confidence === "low") return false;
+  return eventMissing({ type: e.type, caseId: "case", side: e.side, lawyerId: e.lawyerId, customPoints: null }) === null;
+}
+
+/** Per pool: the suggestion floor (see poolSyncInfo) and whether new suggestions are approved automatically. */
+type PoolSync = { notBefore: string | null; autoApprove: boolean };
+const NO_POOL_LEAGUES: PoolSync = { notBefore: null, autoApprove: false };
+
+type Inserted = { suggestions: number; autoApproved: number };
+
+async function insertPlanned(db: DbOrTx, c: Case, events: PlannedEvent[], pool: PoolSync, now: Date): Promise<Inserted> {
+  if (events.length === 0) return { suggestions: 0, autoApproved: 0 };
   const rows = await db
     .insert(scoringEvents)
     .values(
-      events.map((e) => ({
-        poolId: c.poolId,
-        caseId: c.id,
-        side: e.side,
-        lawyerId: e.lawyerId,
-        type: e.type,
-        occurredOn: e.occurredOn,
-        summary: e.summary,
-        sourceUrl: e.sourceUrl,
-        status: "pending" as const,
-        origin: "courtlistener" as const,
-        externalRef: e.externalRef,
-        suggestionNote: e.reason || null,
-        suggestionConfidence: e.confidence ?? null,
-        suggestionModel: e.model ?? null,
-        createdBy: null,
-      })),
+      events.map((e) => {
+        const approve = pool.autoApprove && autoApprovable(e);
+        return {
+          poolId: c.poolId,
+          caseId: c.id,
+          side: e.side,
+          lawyerId: e.lawyerId,
+          type: e.type,
+          occurredOn: e.occurredOn,
+          summary: e.summary,
+          sourceUrl: e.sourceUrl,
+          status: approve ? ("approved" as const) : ("pending" as const),
+          reviewedBy: null,
+          reviewedAt: approve ? now : null,
+          origin: "courtlistener" as const,
+          externalRef: e.externalRef,
+          suggestionNote: e.reason || null,
+          suggestionConfidence: e.confidence ?? null,
+          suggestionModel: e.model ?? null,
+          createdBy: null,
+        };
+      }),
     )
     .onConflictDoNothing({ target: [scoringEvents.poolId, scoringEvents.externalRef] })
-    .returning({ id: scoringEvents.id });
-  return rows.length;
+    .returning({ status: scoringEvents.status });
+  const autoApproved = rows.filter((r) => r.status === "approved").length;
+  return { suggestions: rows.length - autoApproved, autoApproved };
 }
 
 function errorText(e: unknown): string {
@@ -170,7 +202,7 @@ function errorText(e: unknown): string {
   return "Sync failed unexpectedly. Will retry on the next sync.";
 }
 
-async function syncScotus(db: DbOrTx, c: Case, docket: string, now: Date, notBefore: string | null): Promise<Internal> {
+async function syncScotus(db: DbOrTx, c: Case, docket: string, now: Date, pool: PoolSync): Promise<Internal> {
   const base: SyncResult = { caseId: c.id, caption: c.caption, source: "scotus", newEntries: 0, suggestions: 0 };
   try {
     const feed = await fetchScotusDocket(docket);
@@ -197,11 +229,11 @@ async function syncScotus(db: DbOrTx, c: Case, docket: string, now: Date, notBef
       respondentTitle: feed.respondentTitle,
       caseLawyers: caseIndividuals,
       poolLawyers: poolIndividuals,
-      notBefore,
+      notBefore: pool.notBefore,
     });
-    const suggestions = await insertPlanned(db, c, plan.events);
+    const inserted = await insertPlanned(db, c, plan.events, pool, now);
     await db.update(cases).set({ syncedAt: now, syncCursor: plan.nextCursor, syncError: null }).where(eq(cases.id, c.id));
-    return { result: { ...base, newEntries: plan.newEntries, suggestions }, requests: 0, rateLimited: false };
+    return { result: { ...base, newEntries: plan.newEntries, ...inserted }, requests: 0, rateLimited: false };
   } catch (e) {
     console.error(`[court-sync] Supreme Court sync failed for case ${c.id}`, e);
     const error = errorText(e);
@@ -271,10 +303,11 @@ async function syncCourtListener(
   c: Case,
   now: Date,
   maxPages: number,
-  notBefore: string | null,
+  pool: PoolSync,
   claude: ClaudeBudget | null = null,
 ): Promise<Internal> {
   const base: SyncResult = { caseId: c.id, caption: c.caption, source: "courtlistener", newEntries: 0, suggestions: 0 };
+  const notBefore = pool.notBefore;
   const docketId = c.courtlistenerDocketId;
   if (!docketId) return { result: { ...base, error: "This case isn't linked to a CourtListener docket." }, requests: 0, rateLimited: false };
   if (!courtListenerConfigured()) return { result: { ...base, error: NOT_CONNECTED_MESSAGE }, requests: 0, rateLimited: false };
@@ -300,13 +333,13 @@ async function syncCourtListener(
       notBefore,
       ai,
     });
-    const suggestions = await insertPlanned(db, c, plan.events);
+    const inserted = await insertPlanned(db, c, plan.events, pool, now);
     await db
       .update(cases)
       .set({ syncedAt: now, syncCursor: plan.nextCursor ?? since, syncError: null })
       .where(eq(cases.id, c.id));
     return {
-      result: { ...base, newEntries: plan.newEntries, suggestions, ...(claudeInfo ? { claude: claudeInfo } : {}) },
+      result: { ...base, newEntries: plan.newEntries, ...inserted, ...(claudeInfo ? { claude: claudeInfo } : {}) },
       requests,
       rateLimited: false,
     };
@@ -329,13 +362,13 @@ async function syncLoaded(
   db: DbOrTx,
   c: Case,
   now: Date,
-  notBefore: string | null,
+  pool: PoolSync,
   maxPages = CL_PAGES_PER_CASE,
   claude: ClaudeBudget | null = null,
 ): Promise<Internal> {
   const docket = scotusDocketFromCase(c);
-  if (docket) return syncScotus(db, c, docket, now, notBefore);
-  if (c.courtlistenerDocketId) return syncCourtListener(db, c, now, maxPages, notBefore, claude);
+  if (docket) return syncScotus(db, c, docket, now, pool);
+  if (c.courtlistenerDocketId) return syncCourtListener(db, c, now, maxPages, pool, claude);
   return {
     result: {
       caseId: c.id,
@@ -359,18 +392,34 @@ export const DEMO_POOL_MESSAGE = "Demo pool cases are fictional, so they don't s
 const SYNC_LEAGUE_STATUSES = ["setup", ...ACTIVE_LEAGUE_STATUSES] as const;
 
 /**
- * Per pool: the earliest season start (YYYY-MM-DD) among its leagues that are
- * not complete. Activity before it could never score in any of them, so it is
- * consumed without suggestions. Demo pools are left out.
+ * Per pool, over its leagues that are not complete (demo pools left out):
+ * - notBefore: the earliest season start (YYYY-MM-DD). Activity before it
+ *   could never score in any of them, so it is consumed without suggestions.
+ * - autoApprove: every one of them has court.autoApprove on.
  */
-async function poolFloors(db: DbOrTx, poolId?: string): Promise<Map<string, string>> {
+async function poolSyncInfo(db: DbOrTx, poolId?: string): Promise<Map<string, PoolSync>> {
   const rows = await db
-    .select({ poolId: leagues.poolId, start: sql<string>`min(${leagues.seasonStart})::text` })
+    .select({ poolId: leagues.poolId, start: sql<string>`${leagues.seasonStart}::text`, settings: leagues.settings })
     .from(leagues)
     .innerJoin(pools, eq(pools.id, leagues.poolId))
-    .where(and(inArray(leagues.status, [...SYNC_LEAGUE_STATUSES]), eq(pools.isDemo, false), poolId ? eq(leagues.poolId, poolId) : undefined))
-    .groupBy(leagues.poolId);
-  return new Map(rows.map((r) => [r.poolId, r.start]));
+    .where(and(inArray(leagues.status, [...SYNC_LEAGUE_STATUSES]), eq(pools.isDemo, false), poolId ? eq(leagues.poolId, poolId) : undefined));
+  const out = new Map<string, PoolSync>();
+  for (const r of rows) {
+    let auto = false;
+    try {
+      auto = parseLeagueSettings(r.settings).court.autoApprove;
+    } catch {
+      // Unreadable settings: leave this pool's suggestions to the commissioner.
+    }
+    const cur = out.get(r.poolId);
+    out.set(
+      r.poolId,
+      cur
+        ? { notBefore: cur.notBefore !== null && cur.notBefore <= r.start ? cur.notBefore : r.start, autoApprove: cur.autoApprove && auto }
+        : { notBefore: r.start, autoApprove: auto },
+    );
+  }
+  return out;
 }
 
 /** Pull new activity for one case and create pending suggestions (Claude sorts CourtListener entries when connected). */
@@ -382,9 +431,9 @@ export async function syncCase(db: DbOrTx, caseId: string, now: Date = new Date(
     const source = syncSourceForCase(c) ?? (c.caseType === "supreme_court" ? "scotus" : "courtlistener");
     return { caseId: c.id, caption: c.caption, source, newEntries: 0, suggestions: 0, error: DEMO_POOL_MESSAGE };
   }
-  const floor = (await poolFloors(db, c.poolId)).get(c.poolId) ?? null;
+  const pool = (await poolSyncInfo(db, c.poolId)).get(c.poolId) ?? NO_POOL_LEAGUES;
   const claude = opts.claude === undefined ? claudeBudget(1) : opts.claude;
-  return (await syncLoaded(db, c, now, floor, CL_PAGES_PER_CASE, claude)).result;
+  return (await syncLoaded(db, c, now, pool, CL_PAGES_PER_CASE, claude)).result;
 }
 
 // ---------------------------------------------------------------------------
@@ -467,8 +516,8 @@ export async function runCourtSync(
     stopped: false,
   };
   const claude = claudeBudget(opts.maxClaudeCalls ?? CLAUDE_CALLS_PER_RUN, budget.deadline, opts.claudeClient);
-  const floors = await poolFloors(db);
-  const poolIds = [...floors.keys()];
+  const poolInfo = await poolSyncInfo(db);
+  const poolIds = [...poolInfo.keys()];
   if (poolIds.length === 0) return { results: [], skipped: 0, autoLinked: [] };
   const configured = courtListenerConfigured();
 
@@ -510,7 +559,7 @@ export async function runCourtSync(
       continue;
     }
     if (i > 0) await sleep(250); // be polite to supremecourt.gov
-    results.push((await syncLoaded(db, c, now, floors.get(c.poolId) ?? null)).result);
+    results.push((await syncLoaded(db, c, now, poolInfo.get(c.poolId) ?? NO_POOL_LEAGUES)).result);
   }
 
   if (!configured) return { results, skipped: skipped + linked.length, autoLinked };
@@ -521,7 +570,7 @@ export async function runCourtSync(
       skipped++;
       continue;
     }
-    const r = await syncLoaded(db, c, now, floors.get(c.poolId) ?? null, pages, claude);
+    const r = await syncLoaded(db, c, now, poolInfo.get(c.poolId) ?? NO_POOL_LEAGUES, pages, claude);
     spend(budget, r.requests);
     results.push(r.result);
     if (r.rateLimited) budget.stopped = true; // respect 429: no more CourtListener work this run

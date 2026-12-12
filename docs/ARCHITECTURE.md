@@ -251,7 +251,15 @@ the playoffs and to win the title while some matchup is still live or upcoming.
 - Every automatic suggestion stores why it was suggested in
   `scoring_events.suggestion_note`; Claude's also store
   `suggestion_confidence` and `suggestion_model`. The review queue shows them
-  ("Sorted by Claude"). Suggestions are always pending until approved.
+  ("Sorted by Claude").
+- Auto-approval (league setting `court.autoApprove`, default on; a pool
+  auto-approves only while every league using it has it on): the sync inserts
+  a suggestion as approved (`reviewed_by` null, badge "Approved
+  automatically") when `autoApprovable` holds: it is complete
+  (`eventMissing` is null: it has a side, or a lawyer for lawyer-specific
+  types) and, if Claude sorted it, Claude's confidence is high. Everything
+  else is inserted pending. Approval happens only at insert, so an event the
+  commissioner moves back to the queue is never re-approved.
 
 ## Routes
 

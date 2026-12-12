@@ -75,6 +75,8 @@ export type EventRow = {
   suggestionModel: string | null;
   createdAt: Date;
   reviewedAt: Date | null;
+  /** Who approved/rejected it; null when nobody did (pending, or approved automatically by the court sync). */
+  reviewedBy: string | null;
 };
 
 // ---------------------------------------------------------------------------
@@ -623,6 +625,7 @@ const eventColumns = {
   suggestionModel: scoringEvents.suggestionModel,
   createdAt: scoringEvents.createdAt,
   reviewedAt: scoringEvents.reviewedAt,
+  reviewedBy: scoringEvents.reviewedBy,
 };
 
 export type EventFilter = {

@@ -19,10 +19,12 @@ Live: https://lawyer-fantasy.vercel.app
 
 ## Court data (Phases 2 and 3)
 
-- A daily sync pulls new activity into the commissioner's review queue as
-  pending suggestions: Supreme Court cases from supremecourt.gov's free docket
-  feed, other federal cases from CourtListener (when a case is linked to a
-  docket). Nothing scores until the commissioner approves it.
+- A daily sync pulls new activity from the courts: Supreme Court cases from
+  supremecourt.gov's free docket feed, other federal cases from CourtListener
+  (when a case is linked to a docket). Suggestions whose type and side (or
+  lawyer) are clear are approved automatically and score right away (League
+  settings → Court data; on by default). The rest wait in the commissioner's
+  review queue, and nothing in the queue scores until it is approved.
 - **Phase 3:** when `ANTHROPIC_API_KEY` is set, Claude (Claude Opus 5.5, low
   effort, structured output) reads each case's new CourtListener entries and
   suggests the event type and side with a short neutral reason and a

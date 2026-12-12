@@ -11,6 +11,7 @@ import {
   loadAdminLeague,
   MAX_SEASON_WEEKS,
   playoffTeamLimit,
+  saveCourtSettings,
   saveDraftSettings,
   saveRosterSettings,
   saveScheduleSettings,
@@ -19,6 +20,7 @@ import {
   saveWaiverSettings,
 } from "@/server/services/settings-admin";
 import {
+  parseCourtForm,
   parseDraftForm,
   parseRosterForm,
   parseScheduleForm,
@@ -113,5 +115,19 @@ export async function saveTradesAction(leagueId: string, _prev: unknown, formDat
     const trades = unwrap(parseTradesForm(formData, { totalWeeks: totalSeasonWeeks(ctx.settings.schedule) }));
     await saveTradeSettings(db, leagueId, trades);
     return saved(leagueId, "Trade settings saved.");
+  });
+}
+
+export async function saveCourtAction(leagueId: string, _prev: unknown, formData: FormData): Promise<ActionResult> {
+  return runAction(async () => {
+    await commish(leagueId);
+    const court = unwrap(parseCourtForm(formData));
+    await saveCourtSettings(db, leagueId, court);
+    return saved(
+      leagueId,
+      court.autoApprove
+        ? "Saved. Complete court suggestions will be approved as they arrive."
+        : "Saved. Court suggestions will wait in the review queue for you.",
+    );
   });
 }

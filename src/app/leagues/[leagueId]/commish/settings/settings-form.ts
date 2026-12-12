@@ -5,6 +5,7 @@
  */
 import type { z } from "zod";
 import {
+  courtSettingsSchema,
   draftSettingsSchema,
   EVENT_TYPES,
   playoffRounds,
@@ -17,6 +18,7 @@ import {
   totalSeasonWeeks,
   tradeSettingsSchema,
   waiverSettingsSchema,
+  type CourtSettings,
   type DraftSettings,
   type RosterSettings,
   type ScheduleSettings,
@@ -319,4 +321,9 @@ export function parseTradesForm(form: FormLike, opts: { totalWeeks: number }): P
     const deadlineWeek = deadlineRaw === "" ? null : whole(form, "deadlineWeek", "Trade deadline week", 1, opts.totalWeeks);
     return finalCheck(tradeSettingsSchema, { reviewHours, deadlineWeek });
   });
+}
+
+/** Court data: one checkbox ("on" when ticked, absent when not). */
+export function parseCourtForm(form: FormLike): ParseResult<CourtSettings> {
+  return attempt(() => finalCheck(courtSettingsSchema, { autoApprove: form.get("autoApprove") === "on" }));
 }

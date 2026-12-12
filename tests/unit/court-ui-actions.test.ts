@@ -187,7 +187,19 @@ describe("syncCaseAction", () => {
     vi.mocked(sync.syncSourceForCase).mockReturnValue("scotus");
     vi.mocked(sync.syncCase).mockResolvedValue({ caseId: CASE, caption: "X", source: "scotus", newEntries: 3, suggestions: 2 });
     const r = await syncCaseAction(LEAGUE, CASE);
-    expect(r).toEqual({ ok: true, message: "3 new filings, 2 suggestions added.", data: { newEntries: 3, suggestions: 2, error: null } });
+    expect(r).toEqual({ ok: true, message: "3 new filings, 2 suggestions added.", data: { newEntries: 3, suggestions: 2, autoApproved: 0, error: null } });
+  });
+
+  it("reports events that were approved automatically", async () => {
+    vi.mocked(cl.courtListenerConfigured).mockReturnValue(false);
+    vi.mocked(sync.syncSourceForCase).mockReturnValue("scotus");
+    vi.mocked(sync.syncCase).mockResolvedValue({ caseId: CASE, caption: "X", source: "scotus", newEntries: 2, suggestions: 0, autoApproved: 2 });
+    const r = await syncCaseAction(LEAGUE, CASE);
+    expect(r).toEqual({
+      ok: true,
+      message: "2 new filings: 2 events approved automatically, 0 suggestions to review.",
+      data: { newEntries: 2, suggestions: 0, autoApproved: 2, error: null },
+    });
   });
 
   it("requires a linked docket, a token and a short cooldown for CourtListener cases", async () => {
